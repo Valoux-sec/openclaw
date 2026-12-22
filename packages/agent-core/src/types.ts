@@ -225,6 +225,10 @@ export interface AgentToolResult<T> {
   terminate?: boolean;
 }
 
+export interface StandardAgentToolResult<T> extends Omit<AgentToolResult<T>, "content"> {
+  content: (TextContent | ImageContent)[];
+}
+
 export type AgentToolUpdateCallback<T = unknown> = (partialResult: AgentToolResult<T>) => void;
 
 export type ToolResultContentSource = "network";

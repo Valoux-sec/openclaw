@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { canonicalizeBase64, estimateBase64DecodedBytes } from "@openclaw/media-core/base64";
 import { formatByteSize, resolveIntegerOption } from "@openclaw/normalization-core";
+import type { StandardAgentToolResult as SdkToolResult } from "../../packages/agent-core/src/types.js";
 import { LruCache } from "../infra/lru-cache.js";
 import type { ImageContent } from "../llm/types.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { readImageMetadataFromHeader } from "../media/image-header-metadata.js";
 import * as imageOps from "../media/image-ops.js";
 import { MAX_IMAGE_DOWNSCALE_SOURCE_PIXELS } from "../media/image-processor-config.js";
-import type { AgentToolResult as SdkToolResult } from "../plugin-sdk/agent-core.js";
 import { isTextContentBlock } from "./content-blocks.js";
 import {
   DEFAULT_IMAGE_MAX_BYTES,

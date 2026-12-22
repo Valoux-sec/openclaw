@@ -3,17 +3,9 @@ import {
   Agent as CoreAgent,
   type AgentOptions as CoreAgentOptions,
 } from "../../packages/agent-core/src/agent.js";
-import type {
-  AgentToolResult as NativeAgentToolResult,
-  CompactionSettings,
-} from "../../packages/agent-core/src/index.js";
+import type { CompactionSettings } from "../../packages/agent-core/src/index.js";
 import type { AgentCoreRuntimeDeps } from "../../packages/agent-core/src/runtime-deps.js";
-import type {
-  CompleteSimpleFn,
-  ImageContent,
-  StreamFn,
-  TextContent,
-} from "../../packages/llm-core/src/index.js";
+import type { CompleteSimpleFn, StreamFn } from "../../packages/llm-core/src/index.js";
 import { isSqliteTranscriptMutationConflict } from "../config/sessions/session-mutation-conflict-error.js";
 import { isLocalStorageOutcomeError } from "../infra/sqlite-error-diagnostics.js";
 import { runPluginStreamConsumer } from "../plugins/plugin-instance-scope.js";
@@ -130,6 +122,4 @@ export type {
   ToolExecutionMode,
 } from "../../packages/agent-core/src/index.js";
 
-export interface AgentToolResult<T> extends Omit<NativeAgentToolResult<T>, "content"> {
-  content: (TextContent | ImageContent)[];
-}
+export type { StandardAgentToolResult as AgentToolResult } from "../../packages/agent-core/src/types.js";

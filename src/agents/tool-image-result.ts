@@ -1,6 +1,6 @@
 import { detectMime } from "@openclaw/media-core/mime";
+import type { StandardAgentToolResult as AgentToolResult } from "../../packages/agent-core/src/types.js";
 import { readLocalFileSafely } from "../infra/fs-safe.js";
-import type { AgentToolResult } from "../plugin-sdk/agent-core.js";
 import type { ImageSanitizationLimits } from "./image-sanitization.js";
 
 export async function imageResultFromFile(params: {

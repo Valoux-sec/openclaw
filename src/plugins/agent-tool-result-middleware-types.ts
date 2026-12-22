@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "../plugin-sdk/agent-core.js";
+import type { StandardAgentToolResult as AgentToolResult } from "../../packages/agent-core/src/types.js";
 import type { PluginToolMatcher } from "./hook-types.js";
 
 export type OpenClawAgentToolResult<TResult = unknown> = AgentToolResult<TResult>;

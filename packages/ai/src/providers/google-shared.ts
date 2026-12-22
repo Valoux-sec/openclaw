@@ -14,6 +14,7 @@ import {
 import { clampThinkingLevel } from "../model-utils.js";
 import { transformProviderMessages as transformMessages } from "../provider-transcript-transform.js";
 import {
+  acceptsAudioBlocks,
   PROVIDER_MODEL_INPUT,
   type ProviderStreamOptions,
   type ProviderContext,
@@ -89,7 +90,7 @@ export async function runGoogleGenerateContentLifecycle<T extends GoogleApiType>
   try {
     const client = params.createClient();
     const audio =
-      model.api === "google-generative-ai" &&
+      acceptsAudioBlocks(model.api) &&
       (options?.[PROVIDER_MODEL_INPUT] ?? model.input).includes("audio")
         ? { historicalAudio: new WeakSet<object>(), toolAudio: new WeakSet<object>() }
         : undefined;

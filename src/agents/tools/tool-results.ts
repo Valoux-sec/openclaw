@@ -1,6 +1,8 @@
 import { attachInternalToolResultContentSource } from "../../../packages/agent-core/src/internal-hooks.js";
-import type { AgentToolResult } from "../../../packages/agent-core/src/types.js";
-import type { AgentToolResult as SdkToolResult } from "../../plugin-sdk/agent-core.js";
+import type {
+  AgentToolResult,
+  StandardAgentToolResult as SdkToolResult,
+} from "../../../packages/agent-core/src/types.js";
 
 const encodedToolResultText = new WeakMap<object, string>();
 
