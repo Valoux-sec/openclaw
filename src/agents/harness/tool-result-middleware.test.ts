@@ -8,7 +8,7 @@ import { createAgentToolResultMiddlewareRunner } from "./tool-result-middleware.
 type Runner = ReturnType<typeof createAgentToolResultMiddlewareRunner>;
 function apply(
   runner: Runner,
-  result: OpenClawAgentToolResult,
+  result: Parameters<Runner["applyToolResultMiddleware"]>[0]["result"],
   event: Partial<Omit<AgentToolResultMiddlewareEvent, "result">> = {},
 ) {
   return runner.applyToolResultMiddleware({
@@ -198,4 +198,58 @@ describe("createAgentToolResultMiddlewareRunner", () => {
       expect(result).toEqual(delivered ? deliveryFailure : failure);
     },
   );
+});
+
+describe("native audio in tool result middleware", () => {
+  const audio = { type: "audio", data: "YWJj", mimeType: "audio/wav" } as const;
+  const note = text("[Audio omitted for tool result middleware.]");
+
+  it("shows observers an omission note while preserving native audio", async () => {
+    const input = { content: [text("start"), audio], details: {} };
+    const seen: OpenClawAgentToolResult["content"][] = [];
+    const runner = runnerWith(
+      ({ result }) => {
+        seen.push(result.content);
+      },
+      ({ result }) => {
+        seen.push(result.content);
+        return { result };
+      },
+    );
+    expect(await apply(runner, input)).toEqual(input);
+    expect(seen).toEqual([
+      [text("start"), note],
+      [text("start"), note],
+    ]);
+  });
+
+  it("preserves adjacent audio when normalizing nested native results", async () => {
+    const seen: OpenClawAgentToolResult["content"][] = [];
+    const runner = runnerWith(({ result }) => {
+      seen.push(result.content);
+    });
+    const input = { content: [nativeContent([text("start"), audio]), audio], details: {} };
+    // @ts-expect-error Native nested blocks are normalized at runtime.
+    const output = await apply(runner, input);
+    expect(output).toEqual({ content: [text("start"), audio, audio], details: {} });
+    expect(seen).toEqual([[text("start"), note, note]]);
+  });
+
+  it("keeps a replacement authoritative for subsequent observers", async () => {
+    const runner = runnerWith(
+      () => ({ result: textResult("removed") }),
+      () => undefined,
+    );
+    expect(await apply(runner, { content: [audio], details: {} })).toEqual(textResult("removed"));
+  });
+
+  it("does not restore audio after an in-place edit", async () => {
+    const runner = runnerWith(({ result }) => {
+      const first = result.content[0];
+      if (first?.type === "text") {
+        first.text = "removed";
+      }
+    });
+    expect(await apply(runner, { content: [audio], details: {} })).toEqual(textResult("removed"));
+  });
 });

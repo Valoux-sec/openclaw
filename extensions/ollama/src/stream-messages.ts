@@ -1,4 +1,5 @@
-import type { AssistantMessage, Message, ThinkingContent } from "openclaw/plugin-sdk/llm";
+import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
+import type { AssistantMessage, ThinkingContent } from "openclaw/plugin-sdk/llm";
 import {
   describeUnsupportedToolResultMedia,
   extractToolResultText,
@@ -144,3 +145,5 @@ export function convertToOllamaMessages(
   }
   return result;
 }
+
+type Message = Parameters<StreamFn>[1]["messages"][number];

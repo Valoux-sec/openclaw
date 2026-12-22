@@ -13,7 +13,11 @@ import {
 } from "../internal/google-model-family.js";
 import { clampThinkingLevel } from "../model-utils.js";
 import { transformProviderMessages as transformMessages } from "../provider-transcript-transform.js";
-import { PROVIDER_MODEL_INPUT, type ProviderStreamOptions } from "../provider-types.js";
+import {
+  PROVIDER_MODEL_INPUT,
+  type ProviderStreamOptions,
+  type ProviderContext,
+} from "../provider-types.js";
 import {
   googleModelSupportsMinimalThinking,
   googleSupportsXHighThinking,
@@ -30,7 +34,6 @@ import type {
   Model,
   SimpleStreamOptions,
   ThinkingLevel as AgentThinkingLevel,
-  StreamOptions,
 } from "../types.js";
 import type { AssistantMessageEventStream } from "../utils/event-stream.js";
 import { prepareSystemPrompt } from "../utils/system-prompt-cache-boundary.js";
@@ -39,6 +42,7 @@ import {
   requiresGoogleToolCallId,
   convertGoogleTools,
 } from "./google-messages.js";
+import { captureGoogleAudioSlots, serializeGoogleRequest } from "./google-request-body.js";
 import { consumeGoogleGenerateContentStream } from "./google-stream.js";
 import { adjustMaxTokensForThinking } from "./simple-options.js";
 
@@ -73,22 +77,37 @@ export async function runGoogleGenerateContentLifecycle<T extends GoogleApiType>
   model: Model<T>;
   output: AssistantMessage;
   tools?: Context["tools"];
-  options?: Pick<StreamOptions, "signal" | "onPayload">;
+  options?: Pick<GoogleProviderOptions, "signal" | "onPayload" | typeof PROVIDER_MODEL_INPUT>;
   createClient: () => GoogleGenerateContentClient;
-  buildParams: () => GenerateContentParameters;
+  buildParams: (
+    audio?: GoogleAudioSlots,
+  ) => Promise<GenerateContentParameters> | GenerateContentParameters;
   nextToolCallId: (name: string | undefined) => string;
 }): Promise<void> {
   const { stream, model, output, options } = params;
 
   try {
     const client = params.createClient();
-    let requestParams = params.buildParams();
+    const audio =
+      model.api === "google-generative-ai" &&
+      (options?.[PROVIDER_MODEL_INPUT] ?? model.input).includes("audio")
+        ? { historicalAudio: new WeakSet<object>(), toolAudio: new WeakSet<object>() }
+        : undefined;
+    let requestParams = await params.buildParams(audio);
+    const restoreAudio =
+      options?.onPayload && audio
+        ? captureGoogleAudioSlots(requestParams, audio.historicalAudio, audio.toolAudio)
+        : undefined;
     const nextParams = await awaitProviderLifecycleCallback(
       options?.onPayload ? () => options.onPayload?.(requestParams, model) : undefined,
       options?.signal,
     );
     if (nextParams !== undefined) {
       requestParams = nextParams as GenerateContentParameters;
+    }
+    if (audio) {
+      restoreAudio?.(requestParams);
+      serializeGoogleRequest(requestParams, [], audio.historicalAudio, audio.toolAudio);
     }
     const googleStream = await client.models.generateContentStream(requestParams);
     const googleIterator = googleStream[Symbol.asyncIterator]();
@@ -113,13 +132,21 @@ export async function runGoogleGenerateContentLifecycle<T extends GoogleApiType>
   }
 }
 
+type GoogleAudioSlots = {
+  historicalAudio: WeakSet<object>;
+  toolAudio: WeakSet<object>;
+};
+
 export function buildGoogleGenerateContentParams<T extends GoogleApiType>(
   model: Model<T>,
-  context: Context,
+  context: ProviderContext,
   options: GoogleProviderOptions = {},
+  audio?: GoogleAudioSlots,
 ): Omit<GenerateContentParameters, "contents"> & { contents: Content[] } {
   const target = { ...model, input: options[PROVIDER_MODEL_INPUT] ?? model.input };
   const contents: Content[] = projectGoogleMessages({
+    historicalAudio: audio?.historicalAudio,
+    toolAudio: audio?.toolAudio,
     model: target,
     messages: transformMessages(context.messages, target, (id) =>
       requiresGoogleToolCallId(model.id) ? id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) : id,

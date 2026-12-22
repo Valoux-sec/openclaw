@@ -1,9 +1,9 @@
-import type { AgentToolResult } from "openclaw/plugin-sdk/agent-core";
 import {
   captureToolAuthoredSourceReply,
   resolveMessageToolSourceReplyFinal,
 } from "openclaw/plugin-sdk/agent-harness-runtime";
 import { isRecord } from "openclaw/plugin-sdk/string-coerce-runtime";
+import type { NativeToolResult } from "./dynamic-tool-content.js";
 import type { CodexDynamicToolRuntimeResponse } from "./dynamic-tool-response-state.js";
 import { CODEX_OPENCLAW_DIRECT_DYNAMIC_TOOL_NAMESPACE } from "./protocol.js";
 
@@ -32,8 +32,8 @@ export function resolveCodexToolResultSourceReply(params: {
   toolName: string;
   call: { callId: string; turnId: string; namespace?: string | null };
   resultIsError: boolean;
-  rawResult: AgentToolResult<unknown>;
-  result: AgentToolResult<unknown>;
+  rawResult: NativeToolResult;
+  result: NativeToolResult;
   deliveredSourceReply: boolean;
   executedArgs: Record<string, unknown>;
   finalByDefault?: boolean;

@@ -1,4 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
 import { isRecord } from "@openclaw/normalization-core/record-coerce";
+import type { AgentToolResult } from "../../../packages/agent-core/src/types.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import type {
   AgentToolResultMiddleware,
@@ -19,7 +21,12 @@ const MAX_MIDDLEWARE_TEXT_CHARS = 100_000;
 const MAX_MIDDLEWARE_CONTENT_DEPTH = 20;
 const NESTED_TOOL_RESULT_BLOCK_TYPES = new Set(["toolresult", "tool_result"]);
 
-type MiddlewareContentBlock = OpenClawAgentToolResult["content"][number];
+type NativeResult = AgentToolResult<unknown>;
+export type NativeToolResultMiddlewareEvent = Omit<AgentToolResultMiddlewareEvent, "result"> & {
+  result: NativeResult;
+};
+
+type MiddlewareContentBlock = NativeResult["content"][number];
 
 function serializeMiddlewareValue(value: unknown): string | undefined {
   const seen = new WeakSet<object>();
@@ -132,11 +139,11 @@ function coerceMiddlewareContentBlocks(value: unknown, depth: number): Middlewar
     ];
   }
   if (
-    value.type === "image" &&
+    (value.type === "image" || value.type === "audio") &&
     typeof value.data === "string" &&
     typeof value.mimeType === "string"
   ) {
-    return [{ ...value, type: "image", data: value.data, mimeType: value.mimeType }];
+    return [{ ...value, type: value.type, data: value.data, mimeType: value.mimeType }];
   }
   const normalizedType = value.type.toLowerCase();
   if (!NESTED_TOOL_RESULT_BLOCK_TYPES.has(normalizedType)) {
@@ -160,7 +167,7 @@ function coerceMiddlewareContentBlocks(value: unknown, depth: number): Middlewar
   ];
 }
 
-function normalizeNativeToolResult(value: OpenClawAgentToolResult): OpenClawAgentToolResult {
+function normalizeNativeToolResult(value: NativeResult): NativeResult {
   if (
     !Array.isArray(value.content) ||
     !value.content.some(
@@ -179,7 +186,7 @@ function normalizeNativeToolResult(value: OpenClawAgentToolResult): OpenClawAgen
   return { ...value, content };
 }
 
-function buildMiddlewareFailureResult(): OpenClawAgentToolResult {
+function buildMiddlewareFailureResult(): NativeResult {
   return {
     content: [
       {
@@ -195,9 +202,9 @@ function buildMiddlewareFailureResult(): OpenClawAgentToolResult {
 }
 
 function buildDeliveredMessagingFailureFallback(
-  event: AgentToolResultMiddlewareEvent,
-  result: OpenClawAgentToolResult,
-): OpenClawAgentToolResult | undefined {
+  event: NativeToolResultMiddlewareEvent,
+  result: NativeResult,
+): NativeResult | undefined {
   const deliveryFact = readEmbeddedMessageDeliveryFact(
     isRecord(result.details) ? result.details.messageDelivery : undefined,
   );
@@ -228,21 +235,47 @@ function buildDeliveredMessagingFailureFallback(
 }
 
 function reconcileDeliveredMessagingFailure(
-  result: OpenClawAgentToolResult,
-  fallback: OpenClawAgentToolResult | undefined,
-): OpenClawAgentToolResult {
+  result: NativeResult,
+  fallback: NativeResult | undefined,
+): NativeResult {
   return fallback && isRecord(result.details) && result.details.middlewareError === true
     ? fallback
     : result;
+}
+
+function isSdkResult(result: NativeResult): result is OpenClawAgentToolResult {
+  return result.content.every((block) => block.type !== "audio");
+}
+
+async function applyHandler(
+  handler: AgentToolResultMiddleware,
+  event: NativeToolResultMiddlewareEvent,
+  ctx: AgentToolResultMiddlewareContext,
+  current: NativeResult,
+): Promise<NativeResult> {
+  if (isSdkResult(current)) {
+    const next = await handler({ ...event, result: current }, ctx);
+    return next?.result ?? current;
+  }
+  const content = current.content;
+  const projected: OpenClawAgentToolResult["content"] = content.map((block) =>
+    block.type === "audio"
+      ? { type: "text", text: "[Audio omitted for tool result middleware.]" }
+      : { ...block },
+  );
+  const original = projected.map((block) => ({ ...block }));
+  const result = { ...current, content: projected };
+  const next = (await handler({ ...event, result }, ctx))?.result ?? result;
+  return next.content === projected && isDeepStrictEqual(projected, original)
+    ? { ...next, content }
+    : next;
 }
 
 export function createAgentToolResultMiddlewareApplier(
   ctx: AgentToolResultMiddlewareContext,
   handlers?: AgentToolResultMiddleware[],
 ) {
-  return async (
-    event: AgentToolResultMiddlewareEvent,
-  ): Promise<OpenClawAgentToolResult | undefined> => {
+  return async (event: NativeToolResultMiddlewareEvent): Promise<NativeResult | undefined> => {
     const handlersForRun =
       handlers ??
       listAgentToolResultMiddlewareRegistrations(ctx.runtime, event.toolName).map(
@@ -262,8 +295,7 @@ export function createAgentToolResultMiddlewareApplier(
     try {
       let current = normalizeNativeToolResult(event.result);
       for (const handler of handlersForRun) {
-        const next = await handler({ ...event, result: current }, ctx);
-        current = normalizeNativeToolResult(next?.result ?? current);
+        current = normalizeNativeToolResult(await applyHandler(handler, event, ctx, current));
       }
       return reconcileDeliveredMessagingFailure(current, deliveredMessagingFallback);
     } catch {
@@ -278,9 +310,7 @@ export function createAgentToolResultMiddlewareRunner(
 ) {
   const apply = createAgentToolResultMiddlewareApplier(ctx, handlers);
   return {
-    async applyToolResultMiddleware(
-      event: AgentToolResultMiddlewareEvent,
-    ): Promise<OpenClawAgentToolResult> {
+    async applyToolResultMiddleware(event: NativeToolResultMiddlewareEvent): Promise<NativeResult> {
       return (await apply(event)) ?? event.result;
     },
   };

@@ -3287,6 +3287,7 @@ src/plugins/installed-plugin-snapshot-candidates.types.ts
 src/plugins/plugin-source-snapshot-publication.ts
 packages/agent-core/src/harness/compaction/compaction-cut-point.ts
 packages/agent-core/src/harness/compaction/utils.ts
+src/agents/sessions/audio-duration.ts
 src/agents/sessions/context-token-pressure.ts
 src/config/sessions/session-context-seed.ts
 src/agents/code-mode-session-store-replay.ts

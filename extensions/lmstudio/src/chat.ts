@@ -1,10 +1,5 @@
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
-import {
-  resolveOpenAIRequestReasoning,
-  streamSimple,
-  type Context,
-  type Model,
-} from "openclaw/plugin-sdk/llm";
+import { resolveOpenAIRequestReasoning, streamSimple, type Model } from "openclaw/plugin-sdk/llm";
 import type { ProviderWrapStreamFnContext } from "openclaw/plugin-sdk/plugin-entry";
 import {
   createPlainTextToolCallCompatWrapper,
@@ -177,3 +172,5 @@ export function createLmstudioChatStream(): StreamFn {
     );
   };
 }
+
+type Context = Parameters<StreamFn>[1];

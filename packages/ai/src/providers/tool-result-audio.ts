@@ -4,21 +4,51 @@ import type { ModelInputContent, ProviderMessage } from "../provider-types.js";
 import type { ToolResultMessage } from "../types.js";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.js";
 
+const MAX_ENCODED_TOOL_AUDIO_BYTES = 4 * Math.ceil((16 * 1024 * 1024) / 3);
+
+function excessToolAudio(messages: ProviderMessage[]) {
+  let remaining = MAX_ENCODED_TOOL_AUDIO_BYTES;
+  const omitted = new Map<number, Set<number>>();
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role !== "toolResult") {
+      continue;
+    }
+    for (let j = message.content.length - 1; j >= 0; j--) {
+      const block = message.content[j];
+      if (block?.type !== "audio" || invalidAudioReason(block)) {
+        continue;
+      }
+      const bytes = Buffer.byteLength(block.data);
+      if (bytes <= remaining) {
+        remaining -= bytes;
+      } else {
+        const indices = omitted.get(i) ?? new Set<number>();
+        indices.add(j);
+        omitted.set(i, indices);
+      }
+    }
+  }
+  return omitted;
+}
+
 export function splitToolAudio(
   message: ToolResultMessage,
-  target?: { index: number; attachments: ModelInputContent[] },
+  target?: { index: number; attachments: ModelInputContent[]; omitted?: Set<number> },
 ) {
   if (!message.content.some((block) => block.type === "audio")) {
     return message;
   }
   const content: ToolResultMessage["content"] = [];
   let labelled = false;
-  for (const block of message.content) {
+  for (const [i, block] of message.content.entries()) {
     if (block.type !== "audio") {
       content.push(block);
       continue;
     }
-    const reason = target && invalidAudioReason(block);
+    const reason = target?.omitted?.has(i)
+      ? "(tool audio omitted: recording history limit reached)"
+      : target && invalidAudioReason(block);
     if (!target || reason) {
       content.push({ type: "text", text: reason ?? AUDIO_OMISSION });
       continue;
@@ -44,6 +74,7 @@ export function projectToolAudio(
   supported: boolean,
   projectedTurns?: WeakSet<object>,
 ): ProviderMessage[] {
+  const omitted = supported ? excessToolAudio(messages) : undefined;
   let projected: ProviderMessage[] | undefined;
   let attachments: ModelInputContent[] = [];
   let index = 0;
@@ -54,7 +85,10 @@ export function projectToolAudio(
       continue;
     }
     index++;
-    const result = splitToolAudio(message, supported ? { index, attachments } : undefined);
+    const result = splitToolAudio(
+      message,
+      omitted ? { index, attachments, omitted: omitted.get(i) } : undefined,
+    );
     if (result !== message) {
       projected ??= messages.slice(0, i);
     }

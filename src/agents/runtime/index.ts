@@ -18,7 +18,6 @@ export type {
   AgentOptions,
   AgentState,
   AgentTool,
-  AgentToolResult,
   AgentToolUpdateCallback,
   CompactionPreparation,
   CompactionResult,
@@ -26,3 +25,4 @@ export type {
   StreamFn,
   ThinkingLevel,
 } from "../../plugin-sdk/agent-core.js";
+export type { AgentToolResult } from "../../../packages/agent-core/src/types.js";

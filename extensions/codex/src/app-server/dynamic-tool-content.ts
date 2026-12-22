@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { AgentToolResult } from "openclaw/plugin-sdk/agent-core";
-import { isToolResultError } from "openclaw/plugin-sdk/agent-harness-runtime";
+import { type AnyAgentTool, isToolResultError } from "openclaw/plugin-sdk/agent-harness-runtime";
 import { sanitizeInlineImageDataUrl } from "openclaw/plugin-sdk/inline-image-data-url-runtime";
 import { asOptionalRecord, readStringField } from "openclaw/plugin-sdk/string-coerce-runtime";
 import {
@@ -13,6 +12,8 @@ import {
 import { failedToolResult } from "./dynamic-tool-response-state.js";
 import { invalidInlineImageText } from "./image-payload-sanitizer.js";
 import type { CodexDynamicToolCallOutputContentItem } from "./protocol.js";
+
+export type NativeToolResult = Awaited<ReturnType<AnyAgentTool["execute"]>>;
 
 export function resolveGatewayOnlySkillDirs(
   skills: readonly { name: string; source: string; filePath: string }[],
@@ -41,7 +42,7 @@ export function createCodexToolResultPresentation(
     maxChars: DEFAULT_MAX_LIVE_TOOL_RESULT_CHARS,
     maxContextChars: Infinity,
   };
-  const presentSkillResult = async (toolName: string, result: AgentToolResult<unknown>) =>
+  const presentSkillResult = async (toolName: string, result: NativeToolResult) =>
     enforceWholeSkillResult(
       toolName,
       await withoutGatewayOnlySkillLocation(toolName, result, context?.gatewayOnlySkillDirs),
@@ -54,9 +55,9 @@ export function createCodexToolResultPresentation(
 
 async function withoutGatewayOnlySkillLocation(
   toolName: string,
-  result: AgentToolResult<unknown>,
+  result: NativeToolResult,
   gatewayOnly: ReadonlyMap<string, string> | undefined,
-): Promise<AgentToolResult<unknown>> {
+): Promise<NativeToolResult> {
   const details = asOptionalRecord(result.details);
   if (!gatewayOnly?.size || !details || isToolResultError(result)) {
     return result;
@@ -94,10 +95,10 @@ async function withoutGatewayOnlySkillLocation(
 
 function enforceWholeSkillResult(
   toolName: string,
-  result: AgentToolResult<unknown>,
+  result: NativeToolResult,
   budget: ToolResultBudget,
-  originalResult: AgentToolResult<unknown>,
-): AgentToolResult<unknown> {
+  originalResult: NativeToolResult,
+): NativeToolResult {
   if (toolName !== "skills_read" || isToolResultError(result)) {
     return result;
   }
@@ -118,13 +119,13 @@ function enforceWholeSkillResult(
 }
 
 export function convertToolContents(
-  content: AgentToolResult<unknown>["content"],
+  content: NativeToolResult["content"],
 ): CodexDynamicToolCallOutputContentItem[] {
   return content.map(convertToolContent);
 }
 
 function convertToolContent(
-  content: AgentToolResult<unknown>["content"][number],
+  content: NativeToolResult["content"][number],
 ): CodexDynamicToolCallOutputContentItem {
   if (content.type === "text") {
     return { type: "inputText", text: content.text };

@@ -7,6 +7,7 @@ import { createSubsystemLogger } from "../logging/subsystem.js";
 import { readImageMetadataFromHeader } from "../media/image-header-metadata.js";
 import * as imageOps from "../media/image-ops.js";
 import { MAX_IMAGE_DOWNSCALE_SOURCE_PIXELS } from "../media/image-processor-config.js";
+import type { AgentToolResult as SdkToolResult } from "../plugin-sdk/agent-core.js";
 import { isTextContentBlock } from "./content-blocks.js";
 import {
   DEFAULT_IMAGE_MAX_BYTES,
@@ -350,6 +351,16 @@ export async function sanitizeImageBlocks(
   return { images: next, dropped: Math.max(0, images.length - next.length) };
 }
 
+export function sanitizeToolResultImages(
+  result: SdkToolResult<unknown>,
+  label: string,
+  opts?: ImageSanitizationLimits,
+): Promise<SdkToolResult<unknown>>;
+export function sanitizeToolResultImages(
+  result: AgentToolResult<unknown>,
+  label: string,
+  opts?: ImageSanitizationLimits,
+): Promise<AgentToolResult<unknown>>;
 export async function sanitizeToolResultImages(
   result: AgentToolResult<unknown>,
   label: string,

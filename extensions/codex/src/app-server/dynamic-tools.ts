@@ -1,4 +1,3 @@
-import type { AgentToolResult } from "openclaw/plugin-sdk/agent-core";
 import {
   createAgentToolResultMiddlewareRunner,
   extractMessagingToolSend,
@@ -70,7 +69,11 @@ import {
   type CodexDynamicToolSchemaQuarantine,
   type CodexToolDescriptor,
 } from "./dynamic-tool-catalog.js";
-import { convertToolContents, createCodexToolResultPresentation } from "./dynamic-tool-content.js";
+import {
+  convertToolContents,
+  createCodexToolResultPresentation,
+  type NativeToolResult,
+} from "./dynamic-tool-content.js";
 import {
   type CodexDynamicToolHookContextBase,
   projectCodexExecutableDynamicToolSurface,
@@ -303,11 +306,7 @@ export function createCodexDynamicToolBridge(params: {
     },
     consumeToolExecutionSnapshot: executionBoundaries.consume,
     handleToolCall: async (call, options) => {
-      const presentTerminal = (
-        toolName: string,
-        result: AgentToolResult<unknown>,
-        isError: boolean,
-      ) =>
+      const presentTerminal = (toolName: string, result: NativeToolResult, isError: boolean) =>
         finalizeToolTerminalPresentation({
           toolCallId: call.callId,
           runId: toolResultHookContext.runId,
@@ -760,7 +759,7 @@ function toToolResultHookContext(
   };
 }
 
-function isAsyncStartedToolResult(result: AgentToolResult<unknown>): boolean {
+function isAsyncStartedToolResult(result: NativeToolResult): boolean {
   const details = result.details;
   return isRecord(details) && details.async === true && details.status === "started";
 }

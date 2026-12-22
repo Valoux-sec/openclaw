@@ -1,9 +1,10 @@
+import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
 import {
   normalizeUsage,
   type AgentHarnessSideQuestionParamsV2,
   type AgentHarnessSideQuestionResult,
 } from "openclaw/plugin-sdk/agent-harness-runtime";
-import type { ImageContent, Message } from "openclaw/plugin-sdk/llm";
+import type { ImageContent } from "openclaw/plugin-sdk/llm";
 import {
   runCopilotIsolatedCompletion,
   type CopilotSideQuestionRequest,
@@ -89,3 +90,5 @@ export async function runCopilotSideQuestion(
     usage: normalizeUsage(assistant.usage),
   };
 }
+
+type Message = Parameters<StreamFn>[1]["messages"][number];

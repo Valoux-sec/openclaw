@@ -2,7 +2,7 @@ import type { BedrockClient } from "@aws-sdk/client-bedrock";
 import type { CachePointBlock } from "@aws-sdk/client-bedrock-runtime";
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
 import type { OpenClawConfig } from "openclaw/plugin-sdk/config-contracts";
-import { hasRuntimeContextMarker, type Context, type Model } from "openclaw/plugin-sdk/llm";
+import { hasRuntimeContextMarker, type Model } from "openclaw/plugin-sdk/llm";
 import { resolvePluginConfigObject } from "openclaw/plugin-sdk/plugin-config-runtime";
 import type { OpenClawPluginApi } from "openclaw/plugin-sdk/plugin-entry";
 import { resolveAwsSdkEnvVarName } from "openclaw/plugin-sdk/provider-auth-runtime";
@@ -171,7 +171,7 @@ function hasCachePoint(blocks: BedrockContentBlock[] | undefined): boolean {
 function injectBedrockCachePoints(
   payload: Record<string, unknown>,
   cachePoint: CachePointBlock | undefined,
-  context: Context,
+  context: Parameters<StreamFn>[1],
 ): void {
   if (!cachePoint) {
     return;

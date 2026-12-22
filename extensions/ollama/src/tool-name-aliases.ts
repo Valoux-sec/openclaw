@@ -1,5 +1,5 @@
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
-import { streamSimple, type Context, type ProviderStreamOptions } from "openclaw/plugin-sdk/llm";
+import { streamSimple, type ProviderStreamOptions } from "openclaw/plugin-sdk/llm";
 import {
   mapAssistantMessageStream,
   wrapProviderPayloadHook,
@@ -178,3 +178,5 @@ export function wrapOllamaToolNames(baseFn: StreamFn | undefined): StreamFn {
     return mapAssistantMessageStream(maybeStream, (stream) => restoreStreamNames(stream, fromWire));
   };
 }
+
+type Context = Parameters<StreamFn>[1];

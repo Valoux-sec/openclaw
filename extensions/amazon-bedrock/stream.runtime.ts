@@ -32,7 +32,6 @@ import {
   sanitizeSurrogates,
   transformMessages,
   type AssistantMessageEvent,
-  type Context,
   type Model,
   type SimpleStreamOptions,
   type StreamFunction,
@@ -41,7 +40,6 @@ import {
   type ThinkingLevel,
   type Tool,
   type ToolCall,
-  type ToolResultMessage,
 } from "openclaw/plugin-sdk/llm";
 import { canonicalizeBase64 } from "openclaw/plugin-sdk/media-runtime";
 import {
@@ -1100,3 +1098,6 @@ function decodeBedrockBase64(data: string, errorMessage: string): Uint8Array {
   }
   return bytes;
 }
+
+type Context = Parameters<StreamFn>[1];
+type ToolResultMessage = Extract<Context["messages"][number], { role: "toolResult" }>;

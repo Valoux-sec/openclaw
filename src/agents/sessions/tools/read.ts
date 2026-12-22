@@ -35,6 +35,7 @@ import type { ToolResultBudget } from "../../tool-result-limits.js";
 import { processImage } from "../../utils/image-resize.js";
 import { detectSupportedImageMimeType } from "../../utils/mime.js";
 import { formatPathRelativeToCwdOrAbsolute } from "../../utils/paths.js";
+import { hasAudioPayload } from "../audio-duration.js";
 import type { ToolDefinition, ToolRenderResultOptions } from "../extensions/types.js";
 import {
   resolveFileMutationQueueKey,
@@ -48,7 +49,7 @@ import {
   resolveLocalPathToCwd,
   resolveToCwd,
 } from "./path-utils.js";
-import { classifyReadAttachment, isMp3 } from "./read-attachment.js";
+import { classifyReadAttachment } from "./read-attachment.js";
 import { captureLocalReadFile, readLocalFile } from "./read-file.js";
 import { createBoundedReadTextPage } from "./read-page.js";
 import {
@@ -606,11 +607,10 @@ function createReadToolDefinitionInternal(
               const mime = attachment.mime;
               if (
                 !isNativeAudioMime(mime) ||
-                (mime === "audio/mpeg" &&
-                  modelHasAudio &&
+                (modelHasAudio &&
                   !audioTooLarge &&
                   buffer.length <= MAX_AUDIO_BYTES &&
-                  !(await isMp3(buffer)))
+                  !hasAudioPayload(buffer, mime))
               ) {
                 content = [
                   {

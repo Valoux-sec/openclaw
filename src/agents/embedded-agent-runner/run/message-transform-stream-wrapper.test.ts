@@ -403,3 +403,46 @@ describe("direct provider context handoff", () => {
     expect(readFile).toHaveBeenCalledTimes(2);
   });
 });
+
+it("keeps tool recordings out of the legacy stream context and available in the provider handoff", async () => {
+  const audio = { type: "audio" as const, mimeType: "audio/wav", data: "UklGRgQAAABXQVZF" };
+  const result = {
+    role: "toolResult" as const,
+    toolCallId: "r",
+    toolName: "read",
+    content: [text("Read audio"), audio],
+    isError: false,
+    timestamp: 2,
+  };
+  const context = { messages: [result] };
+  const stream = vi.fn<StreamFn>(() => createAssistantMessageEventStream());
+  const model: Parameters<StreamFn>[0] = {
+    id: "demo",
+    provider: "test",
+    api: "openai-responses",
+    name: "demo",
+    input: ["text"],
+    baseUrl: "https://example.invalid",
+    reasoning: false,
+    contextWindow: 8192,
+    maxTokens: 512,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  };
+  void wrapStreamFnWithMessageTransform(
+    stream,
+    (m) => m,
+    async (input) => input.context,
+  )(model, context, {});
+  const call = stream.mock.calls.at(0);
+  if (!call) {
+    throw new Error("Missing stream invocation");
+  }
+  expect(call[1].messages[0]?.content).toEqual([
+    text("Read audio"),
+    text("(audio omitted: provider does not support audio input)"),
+  ]);
+  expect((await resolveProviderContext(call[1], call[2])).messages[0]?.content).toEqual([
+    text("Read audio"),
+    audio,
+  ]);
+});

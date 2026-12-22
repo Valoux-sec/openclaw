@@ -14,6 +14,7 @@ import {
 import { hasRuntimeContextMarker, type Tool } from "../types.js";
 import { sortPromptCacheToolsByName } from "../utils/prompt-cache-stability.js";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.js";
+import * as googleRequestBody from "./google-request-body.js";
 import { googleToolParameters, mapGoogleToolArguments } from "./google-tool-parameters.js";
 import { projectToolAudio } from "./tool-result-audio.js";
 import { describeToolResultMediaPlaceholder, extractToolResultText } from "./tool-result-text.js";
@@ -63,6 +64,8 @@ function supportsMultimodalFunctionResponse(modelId: string): boolean {
   const majorVersion = match?.at(1);
   return majorVersion === undefined || Number.parseInt(majorVersion, 10) >= 3;
 }
+
+projectGoogleMessages.requestBody = googleRequestBody;
 
 export function projectGoogleMessages(params: {
   model: Pick<ProviderModel, "id" | "api" | "provider" | "input">;

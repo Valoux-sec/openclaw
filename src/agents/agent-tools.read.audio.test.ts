@@ -258,3 +258,15 @@ it("does not attach a truncated ID3 tag without MPEG frames", async () => {
     { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
   ]);
 });
+
+it.each([
+  ["empty.wav", wav(46).subarray(0, 44)],
+  ["partial.wav", wav(45)],
+  ["partial.mp3", Buffer.from([0xff, 0xfb, 0x90, 0])],
+  ["missing-padding.mp3", Buffer.concat([Buffer.from([0xff, 0xfb, 0x92, 0]), Buffer.alloc(413)])],
+] as const)("omits recordings without a complete sample or frame: %s", async (name, data) => {
+  await writeFile(join(root, name), data);
+  expect((await read(name, true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("Audio omitted") },
+  ]);
+});

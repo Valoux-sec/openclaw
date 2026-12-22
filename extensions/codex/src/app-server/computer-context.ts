@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { AgentToolResult } from "openclaw/plugin-sdk/agent-core";
 import { expectDefined } from "openclaw/plugin-sdk/expect-runtime";
 import type { ImageContent } from "openclaw/plugin-sdk/llm";
+import type { NativeToolResult } from "./dynamic-tool-content.js";
 
 export type CodexComputerContextEpoch = {
   value: number;
@@ -15,7 +15,7 @@ export function invalidateCodexComputerFrame(contextEpoch: CodexComputerContextE
   delete contextEpoch.frameImageIdentity;
 }
 export function computerFrameImageIdentity(
-  content: AgentToolResult<unknown>["content"] | undefined,
+  content: NativeToolResult["content"] | undefined,
 ): string | undefined {
   const images = (content ?? []).filter((block): block is ImageContent => block.type === "image");
   if (images.length !== 1) {

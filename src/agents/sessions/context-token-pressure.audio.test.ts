@@ -48,3 +48,12 @@ it("falls back to byte pressure for incomplete headers", () => {
   expect(pressure("audio/wav", Buffer.from("RIFF1234WAVEfmt "))).toBe(7);
   expect(pressure("audio/mpeg", Buffer.from("ID3"))).toBe(7);
 });
+
+it("skips large ID3 artwork before estimating MP3 playback time", () => {
+  const start = 10 + 3 * 1024 * 1024;
+  const mp3 = Buffer.alloc(start + 160_000);
+  mp3.write("ID3\x04");
+  mp3.set([1, 64, 0, 0], 6);
+  mp3.set([0xff, 0xfb, 0x90, 0], start);
+  expect(pressure("audio/mpeg", mp3)).toBe(326);
+});

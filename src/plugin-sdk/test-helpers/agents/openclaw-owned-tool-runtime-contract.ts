@@ -31,7 +31,10 @@ import {
   enqueueSystemEventWithReceipt,
   peekSystemEventEntries,
 } from "../../../infra/system-events.js";
-import type { AgentToolResultMiddlewareEvent } from "../../../plugins/agent-tool-result-middleware-types.js";
+import type {
+  AgentToolResultMiddlewareEvent,
+  OpenClawAgentToolResult,
+} from "../../../plugins/agent-tool-result-middleware-types.js";
 import {
   initializeGlobalHookRunner,
   resetGlobalHookRunner,
@@ -127,7 +130,10 @@ export function createRequiredExecRuntimeContract() {
   };
 }
 
-export function textToolResult(text: string, details: Record<string, unknown> = {}): ToolResult {
+export function textToolResult(
+  text: string,
+  details: Record<string, unknown> = {},
+): OpenClawAgentToolResult {
   return { content: [{ type: "text", text }], details };
 }
 
@@ -234,7 +240,7 @@ export function installOpenClawOwnedToolHooks(params?: {
 }
 
 export function installCodexToolResultMiddleware(
-  handler: (event: AgentToolResultMiddlewareEvent) => ToolResult,
+  handler: (event: AgentToolResultMiddlewareEvent) => OpenClawAgentToolResult,
 ) {
   const middleware = vi.fn(async (event: AgentToolResultMiddlewareEvent) => ({
     result: handler(event),

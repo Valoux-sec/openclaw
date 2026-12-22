@@ -47,6 +47,15 @@ const supported: Record<ProviderModel["input"][number], boolean> = {
 
 An `AudioContent` block carries base64 audio in `data` and its type in `mimeType` (`audio/wav` or `audio/mpeg`). Send it only when the model and transport both accept audio. Otherwise reject the turn before you send any text. A [recording caption](/web/control-ui/chat#send-a-recording) does not replace the audio.
 
+For a recording returned by `read`, use `await resolveProviderContext(context, options)`
+from `openclaw/plugin-sdk/llm` on an audio-capable connection. Check `toolResult`
+blocks for `audio` as well as `text` and `image`. If the API cannot accept the recording,
+include an omission notice rather than claiming the file was attached.
+
+The standard SDK `Context` and `AgentToolResult` content types still expose text and
+images. Tool-result middleware sees a text notice in place of a recording. Return nothing
+to observe the result without changing it. Replacing the content replaces the recording too.
+
 ## Memory flush model selection
 
 Remove `model` from plans returned by `flushPlanResolver` or `providerFlushPlanResolver`. `MemoryFlushPlan`, `MemoryFlushFilePlanDraft`, and `MemoryFlushToolsPlan` no longer expose it, and a returned `model` is ignored. Memory flushes use the session model and its fallback chain; to keep extraction local, select a local session model and local fallbacks. Doctor removes `agents.defaults.compaction.memoryFlush.model` with a warning; see [config migrations](/gateway/doctor/config-migrations#memory-flush-model-selection).

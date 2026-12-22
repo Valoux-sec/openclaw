@@ -15,6 +15,38 @@ type ProviderContextMaterializer = (input: {
   signal?: AbortSignal;
 }) => Promise<ProviderContext>;
 
+function standardStreamContext(context: Parameters<StreamFn>[1]) {
+  if (
+    !context.messages.some(
+      (message) =>
+        message.role === "toolResult" &&
+        Array.isArray(message.content) &&
+        message.content.some((block) => block?.type === "audio"),
+    )
+  ) {
+    return context;
+  }
+  return {
+    ...context,
+    messages: context.messages.map((message) => {
+      if (message.role !== "toolResult" || !Array.isArray(message.content)) {
+        return message;
+      }
+      return {
+        ...message,
+        content: message.content.map((block) =>
+          block?.type === "audio"
+            ? {
+                type: "text" as const,
+                text: "(audio omitted: provider does not support audio input)",
+              }
+            : block,
+        ),
+      };
+    }),
+  };
+}
+
 export function wrapStreamFnWithMessageTransform(
   streamFn: StreamFn,
   transform: MessageTransform,
@@ -41,7 +73,7 @@ export function wrapStreamFnWithMessageTransform(
         signal: options?.signal,
       }));
     };
-    return streamFn(model, nextContext, {
+    return streamFn(model, standardStreamContext(nextContext), {
       ...options,
       [PROVIDER_CONTEXT_HANDOFF]: handoff,
     } as ProviderStreamOptions & NonNullable<Parameters<StreamFn>[2]>);

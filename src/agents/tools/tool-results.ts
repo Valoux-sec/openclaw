@@ -1,5 +1,6 @@
 import { attachInternalToolResultContentSource } from "../../../packages/agent-core/src/internal-hooks.js";
 import type { AgentToolResult } from "../../../packages/agent-core/src/types.js";
+import type { AgentToolResult as SdkToolResult } from "../../plugin-sdk/agent-core.js";
 
 const encodedToolResultText = new WeakMap<object, string>();
 
@@ -7,14 +8,14 @@ export function readEncodedToolResultText(result: AgentToolResult<unknown>): str
   return encodedToolResultText.get(result);
 }
 
-export function textResult<TDetails>(text: string, details: TDetails): AgentToolResult<TDetails> {
+export function textResult<TDetails>(text: string, details: TDetails): SdkToolResult<TDetails> {
   return {
     content: [{ type: "text", text }],
     details,
   };
 }
 
-export function jsonResult<TDetails>(payload: TDetails): AgentToolResult<TDetails> {
+export function jsonResult<TDetails>(payload: TDetails): SdkToolResult<TDetails> {
   const text = JSON.stringify(payload);
   const result = textResult(text, payload);
   if (text?.length >= 65_536) {

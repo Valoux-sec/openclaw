@@ -1,15 +1,23 @@
+import { GenerateContentResponse } from "@google/genai";
+import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { expect, it } from "vitest";
 import { convertMessages } from "../openai-completions-messages.js";
 import { assistantMessage } from "../provider-transport-parity.test-support.js";
-import { PROVIDER_MODEL_INPUT, type AudioContent } from "../provider-types.js";
+import {
+  PROVIDER_CONTEXT_HANDOFF,
+  PROVIDER_MODEL_INPUT,
+  type AudioContent,
+} from "../provider-types.js";
 import { buildAnthropicRequest } from "../transports/anthropic-messages.js";
 import { resolveOpenAICompletionsCompat } from "../transports/openai-completions-compat.js";
 import { convertProviderResponsesMessages } from "../transports/openai-responses-replay-messages-internal.js";
 import type { Context, Model } from "../types.js";
 import { buildGoogleInteractionsParams } from "./google-interactions-request.js";
 import { projectGoogleMessages } from "./google-messages.js";
+import { createGoogleGenerateContentStreams } from "./google-provider-stream.js";
 import { buildGoogleGenerateContentParams } from "./google-shared.js";
 import { makeProviderModel } from "./provider-model.test-support.js";
+import { projectToolAudio } from "./tool-result-audio.js";
 
 const wav: AudioContent = { type: "audio", mimeType: "audio/wav", data: "UklGRgQAAABXQVZF" };
 const mp3: AudioContent = { type: "audio", mimeType: "audio/mpeg", data: "SUQzBAAAAAAAFA==" };
@@ -164,4 +172,100 @@ it("explicitly omits tool audio on managed Anthropic requests", async () => {
   expect(body).toContain("(audio omitted: provider does not support audio input)");
   expect(body).not.toContain(wav.data);
   expect(body).not.toContain(mp3.data);
+});
+
+it("bounds repeated tool recording bytes newest first without mutating replay or human clips", () => {
+  const recording = { ...wav, data: "A".repeat(4 * 1024 * 1024) };
+  const human = { role: "user" as const, timestamp: 0, content: [recording] };
+  const messages = [
+    human,
+    ...Array.from({ length: 180 }, (_, i) => ({
+      role: "toolResult" as const,
+      toolName: "listen",
+      toolCallId: String(i),
+      isError: false,
+      content: [recording],
+      timestamp: i + 1,
+    })),
+  ];
+  const projected = projectToolAudio(messages, true);
+  expect(projected[0]).toBe(human);
+
+  expect(projected[1]?.content[0]).toMatchObject({ text: expect.stringContaining("limit") });
+  expect(projected.at(-2)?.content[0]).toMatchObject({ text: "(see attached audio)" });
+  const turn = projected.at(-1);
+  expect(
+    turn?.role === "user" &&
+      Array.isArray(turn.content) &&
+      turn.content.filter((block) => block.type === "audio").length,
+  ).toBe(5);
+  expect(messages[1]?.content[0]).toBe(recording);
+});
+
+it("fits the direct Gemini SDK request after a cloning hook while preserving current human audio", async () => {
+  const model = makeProviderModel("google-generative-ai", "google", "gemini-3");
+  const input = context(model);
+  const tool = input.messages[1];
+  if (tool?.role !== "toolResult") {
+    throw new Error("Missing tool result");
+  }
+  tool.content = [{ ...wav, data: "A".repeat(19_990_000) }];
+  let wire = "";
+  const { stream } = createGoogleGenerateContentStreams("google-generative-ai", () => ({
+    models: {
+      generateContentStream(request) {
+        wire = JSON.stringify(request);
+        return (async function* () {
+          yield new GenerateContentResponse();
+        })();
+      },
+    },
+  }));
+  await stream(model, input, {
+    [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+    onPayload: (payload) => {
+      const copy = structuredClone(payload);
+      if (!isRecord(copy) || !Array.isArray(copy.contents)) {
+        throw new Error("Missing Google request");
+      }
+      copy.contents.push({
+        role: "user",
+        parts: [
+          { text: "x".repeat(10_000) },
+          { inlineData: { mimeType: wav.mimeType, data: wav.data } },
+        ],
+      });
+      return copy;
+    },
+  }).result();
+  expect(wire.length).toBeGreaterThan(0);
+  expect(Buffer.byteLength(wire)).toBeLessThan(20_000_000);
+  expect(wire).toContain(wav.data);
+  expect(wire).toContain(mp3.data);
+  expect(wire).toContain("tool audio omitted");
+});
+
+it("gets direct Gemini tool recordings from the provider handoff, not the legacy stream context", async () => {
+  const model = makeProviderModel("google-generative-ai", "google", "gemini-3");
+  let wire = "";
+  const { stream } = createGoogleGenerateContentStreams("google-generative-ai", () => ({
+    models: {
+      generateContentStream(request) {
+        wire = JSON.stringify(request);
+        return (async function* () {
+          yield new GenerateContentResponse();
+        })();
+      },
+    },
+  }));
+  await stream(
+    model,
+    { messages: [] },
+    {
+      [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+      [PROVIDER_CONTEXT_HANDOFF]: async () => context(model),
+    },
+  ).result();
+  expect(wire).toContain(wav.data);
+  expect(wire).toContain(mp3.data);
 });

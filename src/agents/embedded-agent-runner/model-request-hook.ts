@@ -4,7 +4,7 @@ import {
   sanitizeSurrogates,
 } from "@openclaw/ai/internal/shared";
 import { getRuntimeContextDataRanges, getRuntimeContextDataText } from "@openclaw/llm-core/types";
-import type { Context, Model } from "openclaw/plugin-sdk/llm";
+import type { Context, Model } from "../../llm/types.js";
 import type { PluginHookModelRequestKind } from "../../plugins/hook-model.types.js";
 import { getGlobalHookRunner } from "../../plugins/hook-runner-global.js";
 import type { PluginHookAgentContext } from "../../plugins/hook-types.js";

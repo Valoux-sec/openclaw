@@ -1,4 +1,5 @@
 import { asRecord } from "@openclaw/normalization-core/record-coerce";
+import { resolveProviderContext } from "../provider-types.js";
 import { createAssistantOutput } from "../transports/assistant-output.js";
 import type { Model, SimpleStreamOptions, StreamFunction } from "../types.js";
 import { AssistantMessageEventStream } from "../utils/event-stream.js";
@@ -31,7 +32,13 @@ export function createGoogleGenerateContentStreams<
       output: createAssistantOutput(model, api),
       options,
       createClient: () => createClient(model, options),
-      buildParams: () => buildGoogleGenerateContentParams(model, context, options),
+      buildParams: async (audio) =>
+        buildGoogleGenerateContentParams(
+          model,
+          audio ? await resolveProviderContext(context, options) : context,
+          options,
+          audio,
+        ),
       nextToolCallId: (name) => `${name}_${Date.now()}_${++toolCallCounter}`,
     });
     return events;
