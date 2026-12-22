@@ -1,3 +1,4 @@
+import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { describe, expect, it } from "vitest";
 import type {
   AgentToolResultMiddlewareEvent,
@@ -203,6 +204,51 @@ describe("createAgentToolResultMiddlewareRunner", () => {
 describe("native audio in tool result middleware", () => {
   const audio = { type: "audio", data: "YWJj", mimeType: "audio/wav" } as const;
   const note = text("[Audio omitted for tool result middleware.]");
+
+  const dispatch = { toolName: "dispatch_action" };
+  const wrapped = () => ({ result: { content: [text("start"), audio], details: { ok: true } } });
+
+  it.each([true, false])(
+    "omits dispatch audio for observers with outer audio: %s",
+    async (outer) => {
+      const input = { content: outer ? [audio] : [text("done")], details: wrapped() };
+      const seen: unknown[] = [];
+      const runner = runnerWith(({ result }) => {
+        seen.push(result.details);
+      });
+      const output = await apply(runner, input, dispatch);
+      expect(seen).toEqual([{ result: { content: [text("start"), note], details: { ok: true } } }]);
+      expect(output.details).toBe(input.details);
+      expect(output).toEqual({ ...input, details: wrapped() });
+    },
+  );
+
+  it.each(["outer", "nested"])(
+    "does not restore dispatch audio after editing the %s content",
+    async (target) => {
+      const input = { content: [audio], details: wrapped() };
+      const runner = runnerWith(({ result }) => {
+        if (target === "outer") {
+          result.content.splice(0, 1, text("removed"));
+        } else if (
+          isRecord(result.details) &&
+          isRecord(result.details.result) &&
+          Array.isArray(result.details.result.content)
+        ) {
+          result.details.result.content.splice(1, 1, text("removed"));
+        }
+      });
+      const output = await apply(runner, input, dispatch);
+      expect(output.content).toEqual([target === "outer" ? text("removed") : note]);
+      expect(output.details).toEqual({
+        result: {
+          content: [text("start"), target === "nested" ? text("removed") : note],
+          details: { ok: true },
+        },
+      });
+      expect(input.details).toEqual(wrapped());
+    },
+  );
 
   it("shows observers an omission note while preserving native audio", async () => {
     const input = { content: [text("start"), audio], details: {} };

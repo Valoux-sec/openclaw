@@ -17,12 +17,15 @@ export type {
   AgentMessage,
   AgentOptions,
   AgentState,
-  AgentTool,
-  AgentToolUpdateCallback,
+  AgentToolResult,
   CompactionPreparation,
   CompactionResult,
   SessionTreeEntry,
   StreamFn,
   ThinkingLevel,
 } from "../../plugin-sdk/agent-core.js";
-export type { AgentToolResult } from "../../../packages/agent-core/src/types.js";
+export type {
+  AgentTool,
+  AgentToolResult as NativeAgentToolResult,
+  AgentToolUpdateCallback,
+} from "../../../packages/agent-core/src/types.js";

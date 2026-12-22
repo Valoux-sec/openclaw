@@ -9,6 +9,7 @@ import type {
   ProviderMessage,
   ProviderModel,
 } from "./provider-types.js";
+import { toolAudioNotice } from "./providers/tool-result-text.js";
 import { transformMessages } from "./transcript-transform.js";
 import type { Message, Model as CanonicalModel } from "./types.js";
 
@@ -71,17 +72,17 @@ export function projectProviderMessages(
   const supportsVideo = media?.video !== undefined && model.input.includes("video");
   return messages.map((message): Message => {
     if (message.role === "toolResult" && Array.isArray(message.content)) {
-      if (!message.content.some((block) => block.type === "audio")) {
+      if (!message.content.some((block) => !block || block.type === "audio")) {
         return message;
       }
       return {
         ...message,
-        content: message.content.map((block) => {
+        content: message.content.filter(Boolean).map((block) => {
           if (block.type !== "audio") {
             return block;
           }
           const reason = supportsAudio ? invalidAudioReason(block) : AUDIO_OMISSION;
-          return reason ? { type: "text", text: reason } : block;
+          return reason ? toolAudioNotice(reason) : block;
         }),
       };
     }

@@ -3,6 +3,7 @@ import { AUDIO_OMISSION, invalidAudioReason } from "../provider-transcript-trans
 import type { ModelInputContent, ProviderMessage } from "../provider-types.js";
 import type { ToolResultMessage } from "../types.js";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.js";
+import { toolAudioNotice } from "./tool-result-text.js";
 
 const MAX_ENCODED_TOOL_AUDIO_BYTES = 4 * Math.ceil((16 * 1024 * 1024) / 3);
 
@@ -11,7 +12,7 @@ function excessToolAudio(messages: ProviderMessage[]) {
   const omitted = new Map<number, Set<number>>();
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i];
-    if (message?.role !== "toolResult") {
+    if (message?.role !== "toolResult" || !Array.isArray(message.content)) {
       continue;
     }
     for (let j = message.content.length - 1; j >= 0; j--) {
@@ -36,13 +37,16 @@ export function splitToolAudio(
   message: ToolResultMessage,
   target?: { index: number; attachments: ModelInputContent[]; omitted?: Set<number> },
 ) {
-  if (!message.content.some((block) => block.type === "audio")) {
+  if (
+    !Array.isArray(message.content) ||
+    !message.content.some((block) => block?.type === "audio")
+  ) {
     return message;
   }
   const content: ToolResultMessage["content"] = [];
   let labelled = false;
   for (const [i, block] of message.content.entries()) {
-    if (block.type !== "audio") {
+    if (block?.type !== "audio") {
       content.push(block);
       continue;
     }
@@ -50,7 +54,7 @@ export function splitToolAudio(
       ? "(tool audio omitted: recording history limit reached)"
       : target && invalidAudioReason(block);
     if (!target || reason) {
-      content.push({ type: "text", text: reason ?? AUDIO_OMISSION });
+      content.push(toolAudioNotice(reason ?? AUDIO_OMISSION));
       continue;
     }
     if (!labelled) {

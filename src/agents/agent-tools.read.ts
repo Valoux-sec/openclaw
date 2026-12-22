@@ -36,7 +36,11 @@ import {
   resolveContainerPathCandidate,
   resolveSandboxPathMapping,
 } from "./path-policy.js";
-import type { AgentTool, AgentToolResult } from "./runtime/index.js";
+import type {
+  AgentTool,
+  AgentToolResult as StandardAgentToolResult,
+  NativeAgentToolResult as AgentToolResult,
+} from "./runtime/index.js";
 import type { SandboxFsBridge } from "./sandbox/fs-bridge.js";
 import {
   createEditTool,
@@ -652,6 +656,18 @@ export function createHostWorkspaceEditTool(root: string, options?: HostWorkspac
   return createHostWorkspaceMutationTool("edit", root, options);
 }
 
+type ReadTool = AnyAgentTool<ReadToolDetails>;
+type StandardReadTool = Omit<ReadTool, "execute"> & {
+  execute(
+    ...args: Parameters<ReadTool["execute"]>
+  ): Promise<StandardAgentToolResult<ReadToolDetails>>;
+};
+
+export function createOpenClawReadTool(
+  base: StandardReadTool,
+  options?: OpenClawReadToolOptions,
+): StandardReadTool;
+export function createOpenClawReadTool(base: ReadTool, options?: OpenClawReadToolOptions): ReadTool;
 export function createOpenClawReadTool(
   base: AnyAgentTool<ReadToolDetails>,
   options?: OpenClawReadToolOptions,
@@ -691,16 +707,27 @@ export function createOpenClawReadTool(
   };
 }
 
-export function wrapReadToolWithSkillContent(
-  tool: AnyAgentTool<ReadToolDetails>,
+type SkillReadOptions = OpenClawReadToolOptions & {
+  containerWorkdir?: string;
+  instructionPaths?: readonly string[];
+  instructionDeliveryCache?: SkillInstructionDeliveryCache;
+};
+
+export function wrapReadToolWithSkillContent<T extends ReadTool>(
+  tool: T,
   skills: readonly SkillReadContent[] | undefined,
-  options?: OpenClawReadToolOptions & {
-    cwd?: string;
-    containerWorkdir?: string;
-    instructionPaths?: readonly string[];
-    instructionDeliveryCache?: SkillInstructionDeliveryCache;
-  },
-): AnyAgentTool<ReadToolDetails> {
+  options?: SkillReadOptions,
+): T extends StandardReadTool ? StandardReadTool : ReadTool;
+export function wrapReadToolWithSkillContent(
+  tool: StandardReadTool,
+  skills: readonly SkillReadContent[] | undefined,
+  options?: SkillReadOptions,
+): StandardReadTool;
+export function wrapReadToolWithSkillContent(
+  tool: ReadTool,
+  skills: readonly SkillReadContent[] | undefined,
+  options?: SkillReadOptions,
+): ReadTool {
   const cwd = options?.cwd ?? process.cwd();
   const resolveInstructionPath = (filePath: string): string => {
     if (filePath.startsWith("node://")) {

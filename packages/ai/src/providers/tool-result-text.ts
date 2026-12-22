@@ -139,11 +139,20 @@ export function extractToolResultBlockText(block: unknown): string | undefined {
   return sanitizeSurrogates(truncateStructuredToolText(structured));
 }
 
+const toolAudioNotices = new WeakSet<object>();
+
+export function toolAudioNotice(text: string) {
+  const block = { type: "text" as const, text };
+  toolAudioNotices.add(block);
+  return block;
+}
+
 export function extractToolResultText(
   blocks: readonly unknown[],
   options?: { includeStructured?: boolean },
 ): string {
   const explicitTexts: string[] = [];
+  let hasToolText = false;
   const structuredBlocks: object[] = [];
   for (const block of blocks) {
     if (!block || typeof block !== "object") {
@@ -153,12 +162,13 @@ export function extractToolResultText(
       const text = extractToolResultBlockText(block);
       if (text) {
         explicitTexts.push(text);
+        hasToolText ||= !toolAudioNotices.has(block);
       }
     } else {
       structuredBlocks.push(block);
     }
   }
-  if (explicitTexts.length > 0 && !options?.includeStructured) {
+  if (hasToolText && !options?.includeStructured) {
     return explicitTexts.join("\n");
   }
   const structuredTexts: string[] = [];

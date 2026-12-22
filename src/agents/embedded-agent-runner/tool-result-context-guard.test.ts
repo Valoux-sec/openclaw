@@ -1,5 +1,6 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { resolveProviderContext } from "@openclaw/ai/provider-types";
 import { expectDefined } from "@openclaw/normalization-core";
 import { Agent, type AgentMessage } from "openclaw/plugin-sdk/agent-core";
 import { createAssistantMessageEventStream, type Message } from "openclaw/plugin-sdk/llm";
@@ -28,6 +29,7 @@ import { createZeroUsageFixture } from "../test-helpers/usage-fixtures.js";
 import { createImageTool } from "../tools/image-tool.js";
 import { log } from "./logger.js";
 import { normalizeMessagesForLlmBoundary } from "./run/attempt-llm-boundary.js";
+import { wrapStreamFnWithMessageTransform } from "./run/message-transform-stream-wrapper.js";
 import { resolveProjectedRequestPressure } from "./run/preemptive-compaction.js";
 import {
   TOOL_RESULT_CHARS_PER_TOKEN_ESTIMATE,
@@ -195,6 +197,72 @@ describe("installToolResultContextGuard", () => {
       stopReason: "stop",
     });
     expect(agent.state).toMatchObject({ isStreaming: false, errorMessage: undefined });
+  });
+
+  it("keeps recordings on the provider handoff through a full agent tool round", async () => {
+    const audio = {
+      type: "audio" as const,
+      data: Buffer.alloc(960044).toString("base64"),
+      mimeType: "audio/wav",
+    };
+    const model = makeProviderModelFixture({
+      id: "demo",
+      api: "openai-responses",
+      provider: "openai",
+      baseUrl: "https://example.test",
+      contextWindow: 128000,
+    });
+    let calls = 0;
+    const agent = new Agent({
+      initialState: {
+        model,
+        tools: [
+          {
+            name: "recording",
+            label: "Recording",
+            description: "Return a clip",
+            parameters: Type.Object({}),
+            execute: async () => ({ content: [audio], details: {} }),
+          },
+        ],
+      },
+      streamFn: wrapStreamFnWithMessageTransform(
+        async (_model, context, options) => {
+          const provider = await resolveProviderContext(context, options);
+          if (++calls === 2) {
+            expect(context.messages.at(-1)?.content).toEqual([
+              textBlock("(audio omitted: provider does not support audio input)"),
+            ]);
+            expect(provider.messages.at(-1)?.content).toEqual([audio]);
+          }
+          const reason = calls === 1 ? "toolUse" : "stop";
+          const message = makeAgentAssistantMessage({
+            content:
+              calls === 1
+                ? [{ type: "toolCall", id: "clip", name: "recording", arguments: {} }]
+                : [textBlock("done")],
+            stopReason: reason,
+          });
+          const stream = createAssistantMessageEventStream();
+          stream.push({ type: "done", reason, message });
+          stream.end();
+          return stream;
+        },
+        (messages) => messages,
+        async (input) => input.context,
+      ),
+    });
+    const dispose = installToolResultContextGuard({ agent, contextWindowTokens: 128000 });
+    try {
+      await agent.prompt("Listen");
+    } finally {
+      dispose();
+    }
+    expect(calls).toBe(2);
+    expect(agent.state.errorMessage).toBeUndefined();
+    expect(agent.state.messages.find((message) => message.role === "toolResult")?.content).toEqual([
+      audio,
+    ]);
   });
 
   it("preserves native audio through the guard and model conversion", async () => {

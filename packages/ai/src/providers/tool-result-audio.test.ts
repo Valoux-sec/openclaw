@@ -17,7 +17,8 @@ import { projectGoogleMessages } from "./google-messages.js";
 import { createGoogleGenerateContentStreams } from "./google-provider-stream.js";
 import { buildGoogleGenerateContentParams } from "./google-shared.js";
 import { makeProviderModel } from "./provider-model.test-support.js";
-import { projectToolAudio } from "./tool-result-audio.js";
+import { projectToolAudio, splitToolAudio } from "./tool-result-audio.js";
+import { extractToolResultText } from "./tool-result-text.js";
 
 const wav: AudioContent = { type: "audio", mimeType: "audio/wav", data: "UklGRgQAAABXQVZF" };
 const mp3: AudioContent = { type: "audio", mimeType: "audio/mpeg", data: "SUQzBAAAAAAAFA==" };
@@ -92,6 +93,45 @@ it("keeps Chat Completions tool replies adjacent and never sends undeclared audi
       ],
     },
   ]);
+});
+
+it.each([
+  [false, wav, "provider does not support audio input"],
+  [true, { ...wav, data: "" }, "expected WAV or MP3 audio"],
+] as const)(
+  "keeps structured tool output when audio is omitted: supported=%s",
+  (supported, audio, reason) => {
+    const model = makeProviderModel("openai-completions", "openai", "test");
+    const source = context(model);
+    const structured = { type: "json", value: 42 };
+    const tool = source.messages[1];
+    if (tool?.role !== "toolResult") {
+      throw new Error("Missing tool result");
+    }
+    Object.assign(tool, { content: [structured, audio] });
+    const input = convertMessages(
+      supported ? { ...model, input: ["text", "audio"] } : model,
+      source,
+      resolveOpenAICompletionsCompat(model),
+    );
+    const result = input.find((message) => message.role === "tool");
+    expect(result?.content).toContain(JSON.stringify(structured));
+    expect(result?.content).toContain(reason);
+  },
+);
+
+it("keeps structured fallback for history omissions unless the tool supplied text", () => {
+  const tool = context(makeProviderModel("openai-completions", "openai", "test")).messages[1];
+  if (tool?.role !== "toolResult") {
+    throw new Error("Missing tool result");
+  }
+  const structured = { type: "json", value: 42 };
+  Object.assign(tool, { content: [structured, wav] });
+  const { content } = splitToolAudio(tool, { index: 1, attachments: [], omitted: new Set([1]) });
+  expect(extractToolResultText(content)).toContain(JSON.stringify(structured));
+  expect(extractToolResultText([{ type: "text", text: "summary" }, ...content])).toBe(
+    "summary\n(tool audio omitted: recording history limit reached)",
+  );
 });
 
 it("places Gemini tool audio after the grouped function responses", () => {
@@ -221,23 +261,28 @@ it("fits the direct Gemini SDK request after a cloning hook while preserving cur
       },
     },
   }));
-  await stream(model, input, {
-    [PROVIDER_MODEL_INPUT]: ["text", "audio"],
-    onPayload: (payload) => {
-      const copy = structuredClone(payload);
-      if (!isRecord(copy) || !Array.isArray(copy.contents)) {
-        throw new Error("Missing Google request");
-      }
-      copy.contents.push({
-        role: "user",
-        parts: [
-          { text: "x".repeat(10_000) },
-          { inlineData: { mimeType: wav.mimeType, data: wav.data } },
-        ],
-      });
-      return copy;
+  await stream(
+    model,
+    { messages: [] },
+    {
+      [PROVIDER_CONTEXT_HANDOFF]: async () => input,
+      [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+      onPayload: (payload) => {
+        const copy = structuredClone(payload);
+        if (!isRecord(copy) || !Array.isArray(copy.contents)) {
+          throw new Error("Missing Google request");
+        }
+        copy.contents.push({
+          role: "user",
+          parts: [
+            { text: "x".repeat(10_000) },
+            { inlineData: { mimeType: wav.mimeType, data: wav.data } },
+          ],
+        });
+        return copy;
+      },
     },
-  }).result();
+  ).result();
   expect(wire.length).toBeGreaterThan(0);
   expect(Buffer.byteLength(wire)).toBeLessThan(20_000_000);
   expect(wire).toContain(wav.data);

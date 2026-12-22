@@ -59,3 +59,18 @@ it("omits replayed audio whose payload has been removed", () => {
     { type: "text", text: expect.stringContaining("audio omitted") },
   ]);
 });
+
+it("keeps valid tool content beside null history entries", () => {
+  const result: ToolResultMessage = {
+    role: "toolResult",
+    toolName: "read",
+    toolCallId: "a",
+    isError: false,
+    timestamp: 1,
+    content: [{ type: "text", text: "ok" }],
+  };
+  Reflect.set(result.content, 1, null);
+  expect(projectProviderMessages([result], model)[0]?.content).toEqual([
+    { type: "text", text: "ok" },
+  ]);
+});

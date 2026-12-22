@@ -1,16 +1,21 @@
-function wavSeconds(header: Buffer, bytes: number) {
+function wavSeconds(source: Buffer | string, bytes: number) {
+  const header = audioHeader(source, 0);
   if (header.toString("latin1", 0, 4) !== "RIFF" || header.toString("latin1", 8, 12) !== "WAVE") {
     return undefined;
   }
   let byteRate = 0;
   let blockAlign = 0;
-  for (let offset = 12; offset + 8 <= header.length;) {
-    const chunk = header.toString("latin1", offset, offset + 4);
-    const size = header.readUInt32LE(offset + 4);
+  for (let offset = 12; offset + 8 <= bytes;) {
+    const chunkHeader = audioHeader(source, offset);
+    if (chunkHeader.length < 8) {
+      return undefined;
+    }
+    const chunk = chunkHeader.toString("latin1", 0, 4);
+    const size = chunkHeader.readUInt32LE(4);
     offset += 8;
-    if (chunk === "fmt " && size >= 16 && offset + 16 <= header.length) {
-      byteRate = header.readUInt32LE(offset + 8);
-      blockAlign = header.readUInt16LE(offset + 12);
+    if (chunk === "fmt " && size >= 16 && chunkHeader.length >= 24) {
+      byteRate = chunkHeader.readUInt32LE(16);
+      blockAlign = chunkHeader.readUInt16LE(20);
     }
     if (
       chunk === "data" &&
@@ -45,23 +50,24 @@ function id3TagLength(buffer: Buffer): number | undefined {
   for (const byte of buffer.subarray(6, 10)) {
     size = (size << 7) | byte;
   }
-  return 10 + size;
+  const footer = buffer[3] === 4 && (buffer.readUInt8(5) & 0x10) !== 0;
+  return 10 + size + (footer ? 10 : 0);
 }
 
-const MP3_HEADER_BYTES = 4 + 32 + 12;
+const AUDIO_HEADER_BYTES = 4 + 32 + 12;
 
-function mp3Header(source: Buffer | string, start: number) {
+function audioHeader(source: Buffer | string, start: number) {
   if (typeof source !== "string") {
-    return source.subarray(start, start + MP3_HEADER_BYTES);
+    return source.subarray(start, start + AUDIO_HEADER_BYTES);
   }
   const offset = Math.floor(start / 3) * 4;
-  const end = Math.ceil((start + MP3_HEADER_BYTES) / 3) * 4;
+  const end = Math.ceil((start + AUDIO_HEADER_BYTES) / 3) * 4;
   return Buffer.from(source.slice(offset, end), "base64").subarray(start % 3);
 }
 
 function mp3Seconds(source: Buffer | string, bytes: number) {
   let start = 0;
-  let header = mp3Header(source, start);
+  let header = audioHeader(source, start);
   for (;;) {
     const length = id3TagLength(header);
     if (length === undefined || start + length >= bytes) {
@@ -71,7 +77,7 @@ function mp3Seconds(source: Buffer | string, bytes: number) {
       break;
     }
     start += length;
-    header = mp3Header(source, start);
+    header = audioHeader(source, start);
   }
   if (header.length < 4) {
     return undefined;
@@ -114,7 +120,7 @@ export function hasAudioPayload(buffer: Buffer, mime: "audio/wav" | "audio/mpeg"
 
 export function estimateAudioSeconds(data: string, mimeType: unknown, bytes: number): number {
   if (mimeType === "audio/wav") {
-    return wavSeconds(Buffer.from(data.slice(0, 4096), "base64"), bytes) ?? bytes / 16_000;
+    return wavSeconds(data, bytes) ?? bytes / 16_000;
   }
   const seconds = mimeType === "audio/mpeg" ? mp3Seconds(data, bytes) : undefined;
   return seconds ?? bytes / 4_000;

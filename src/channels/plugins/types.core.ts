@@ -1,5 +1,5 @@
 import type { TSchema } from "typebox";
-import type { AgentTool, AgentToolResult } from "../../../packages/agent-core/src/types.js";
+import type { AgentTool, StandardAgentToolResult } from "../../../packages/agent-core/src/types.js";
 import type {
   GatewayClientMode,
   GatewayClientName,
@@ -686,7 +686,7 @@ export type ChannelMessageActionAdapter = {
     replyToIdSource?: "explicit" | "implicit";
     threadId?: string | number | null;
   }) => ReplyPayload | null | undefined | Promise<ReplyPayload | null | undefined>;
-  handleAction?: (ctx: ChannelMessageActionContext) => Promise<AgentToolResult<unknown>>;
+  handleAction?: (ctx: ChannelMessageActionContext) => Promise<StandardAgentToolResult<unknown>>;
 };
 
 export type ChannelPollResult = Pick<

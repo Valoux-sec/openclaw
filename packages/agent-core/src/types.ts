@@ -229,14 +229,16 @@ export interface StandardAgentToolResult<T> extends Omit<AgentToolResult<T>, "co
   content: (TextContent | ImageContent)[];
 }
 
-export type AgentToolUpdateCallback<T = unknown> = (partialResult: AgentToolResult<T>) => void;
+type ToolUpdateCallback<TResult> = (partialResult: TResult) => void;
+
+export type AgentToolUpdateCallback<T = unknown> = ToolUpdateCallback<AgentToolResult<T>>;
+export type StandardAgentToolUpdateCallback<T = unknown> = ToolUpdateCallback<
+  StandardAgentToolResult<T>
+>;
 
 export type ToolResultContentSource = "network";
 
-export interface AgentTool<
-  TParameters extends TSchema = TSchema,
-  TDetails = unknown,
-> extends Tool<TParameters> {
+interface AgentToolContract<TParameters extends TSchema, TResult> extends Tool<TParameters> {
   label: string;
   outputSchema?: TSchema;
   hideFromChannelProgress?: boolean;
@@ -246,12 +248,22 @@ export interface AgentTool<
     toolCallId: string,
     params: Static<TParameters>,
     signal?: AbortSignal,
-    onUpdate?: AgentToolUpdateCallback<TDetails>,
-  ) => Promise<AgentToolResult<TDetails>>;
+    onUpdate?: ToolUpdateCallback<TResult>,
+  ) => Promise<TResult>;
   executionMode?: ToolExecutionMode;
   interruptible?: true | ((args: unknown) => boolean);
   repeatable?: ToolRepeatable;
 }
+
+export type AgentTool<
+  TParameters extends TSchema = TSchema,
+  TDetails = unknown,
+> = AgentToolContract<TParameters, AgentToolResult<TDetails>>;
+
+export type StandardAgentTool<
+  TParameters extends TSchema = TSchema,
+  TDetails = unknown,
+> = AgentToolContract<TParameters, StandardAgentToolResult<TDetails>>;
 
 export type ToolRepeatableTarget = true | { readonly actions: readonly string[] };
 

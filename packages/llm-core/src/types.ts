@@ -627,6 +627,51 @@ export interface ImagesModel<TApi extends ImagesApi = ImagesApi> extends Omit<
   output: ("text" | "image")[];
 }
 
+export interface StandardToolResultMessage<TDetails = unknown> extends Omit<
+  ToolResultMessage<TDetails>,
+  "content"
+> {
+  content: (TextContent | ImageContent)[];
+}
+export type StandardMessage = UserMessage | AssistantHistoryMessage | StandardToolResultMessage;
+export interface StandardContext extends Omit<Context, "messages"> {
+  messages: StandardMessage[];
+}
+
+function isStandardMessage(message: Message): message is StandardMessage {
+  return (
+    message.role !== "toolResult" ||
+    !Array.isArray(message.content) ||
+    !message.content.some((block) => block?.type === "audio")
+  );
+}
+function isStandardContext(context: Context): context is StandardContext {
+  return context.messages.every(isStandardMessage);
+}
+export function standardStreamContext(context: Context): StandardContext {
+  if (isStandardContext(context)) {
+    return context;
+  }
+  return {
+    ...context,
+    messages: context.messages.map((message) => {
+      if (isStandardMessage(message)) {
+        return message;
+      }
+      return {
+        ...message,
+        content: message.content.map((block) =>
+          block?.type === "audio"
+            ? {
+                type: "text" as const,
+                text: "(audio omitted: provider does not support audio input)",
+              }
+            : block,
+        ),
+      };
+    }),
+  };
+}
 export type StreamFn = (
   model: Model,
   context: Context,

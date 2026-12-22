@@ -2,42 +2,42 @@ import type { GetPromptResult } from "@modelcontextprotocol/client";
 import { stableStringify } from "@openclaw/normalization-core";
 import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { createMcpStructuredContentMirrorMatcher } from "./mcp-structured-mirror.js";
-import type { AgentToolResult } from "./runtime/index.js";
+import type { AgentToolResult, NativeAgentToolResult } from "./runtime/index.js";
 import { readToolExecutionRefusal } from "./tool-effect-receipt.js";
 import { isToolResultError } from "./tool-result-error.js";
 import { toToolSearchJsonSafe } from "./tool-search-json.js";
 
 type McpAgentContentBlock = AgentToolResult<unknown>["content"][number];
 
-const mcpCodeModeGuestResults = new WeakMap<AgentToolResult<unknown>, unknown>();
+const mcpCodeModeGuestResults = new WeakMap<NativeAgentToolResult<unknown>, unknown>();
 
-export function setMcpCodeModeGuestResult(
-  result: AgentToolResult<unknown>,
+export function setMcpCodeModeGuestResult<T extends NativeAgentToolResult<unknown>>(
+  result: T,
   value: unknown,
-): AgentToolResult<unknown> {
+): T {
   mcpCodeModeGuestResults.set(result, value);
   return result;
 }
 
-export function setMcpCodeModeGuestResultFromAgentResult(
-  result: AgentToolResult<unknown>,
-): AgentToolResult<unknown> {
+export function setMcpCodeModeGuestResultFromAgentResult<T extends NativeAgentToolResult<unknown>>(
+  result: T,
+): T {
   return setMcpCodeModeGuestResult(result, {
     content: result.content,
     isError: readToolExecutionRefusal(result) !== undefined || isToolResultError(result),
   });
 }
 
-export function peekMcpCodeModeGuestResult(result: AgentToolResult<unknown>): unknown {
+export function peekMcpCodeModeGuestResult(result: NativeAgentToolResult<unknown>): unknown {
   return mcpCodeModeGuestResults.has(result)
     ? toToolSearchJsonSafe(mcpCodeModeGuestResults.get(result))
     : undefined;
 }
 
-export function transferMcpCodeModeGuestResult(
-  source: AgentToolResult<unknown>,
-  target: AgentToolResult<unknown>,
-): AgentToolResult<unknown> {
+export function transferMcpCodeModeGuestResult<T extends NativeAgentToolResult<unknown>>(
+  source: NativeAgentToolResult<unknown>,
+  target: T,
+): T {
   if (mcpCodeModeGuestResults.has(source)) {
     mcpCodeModeGuestResults.set(target, mcpCodeModeGuestResults.get(source));
     mcpCodeModeGuestResults.delete(source);
@@ -45,7 +45,7 @@ export function transferMcpCodeModeGuestResult(
   return target;
 }
 
-export function consumeMcpCodeModeGuestResult(result: AgentToolResult<unknown>): unknown {
+export function consumeMcpCodeModeGuestResult(result: NativeAgentToolResult<unknown>): unknown {
   const value = mcpCodeModeGuestResults.get(result);
   if (!mcpCodeModeGuestResults.delete(result)) {
     return undefined;

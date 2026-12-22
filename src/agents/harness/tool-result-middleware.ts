@@ -247,27 +247,65 @@ function isSdkResult(result: NativeResult): result is OpenClawAgentToolResult {
   return result.content.every((block) => block.type !== "audio");
 }
 
+function audioOmission() {
+  return { type: "text", text: "[Audio omitted for tool result middleware.]" } as const;
+}
+
+function projectNestedAudio(details: unknown) {
+  if (!isRecord(details) || !isRecord(details.result)) {
+    return undefined;
+  }
+  const nested = details.result;
+  const blocks: unknown = nested.content;
+  if (
+    !Array.isArray(blocks) ||
+    !blocks.some((block: unknown) => isRecord(block) && block.type === "audio")
+  ) {
+    return undefined;
+  }
+  function projectBlock(block: unknown) {
+    if (!isRecord(block)) {
+      return block;
+    }
+    return block.type === "audio" ? audioOmission() : { ...block };
+  }
+  const project = () => ({ ...details, result: { ...nested, content: blocks.map(projectBlock) } });
+  const projected = project();
+  const original = project();
+  const { result } = projected;
+  const { content } = result;
+  return {
+    details: projected,
+    unchanged: (next: unknown) =>
+      next === projected &&
+      projected.result === result &&
+      result.content === content &&
+      isDeepStrictEqual(projected, original),
+  };
+}
+
 async function applyHandler(
   handler: AgentToolResultMiddleware,
   event: NativeToolResultMiddlewareEvent,
   ctx: AgentToolResultMiddlewareContext,
   current: NativeResult,
 ): Promise<NativeResult> {
-  if (isSdkResult(current)) {
+  const nested = projectNestedAudio(current.details);
+  if (!nested && isSdkResult(current)) {
     const next = await handler({ ...event, result: current }, ctx);
     return next?.result ?? current;
   }
   const content = current.content;
   const projected: OpenClawAgentToolResult["content"] = content.map((block) =>
-    block.type === "audio"
-      ? { type: "text", text: "[Audio omitted for tool result middleware.]" }
-      : { ...block },
+    block.type === "audio" ? audioOmission() : { ...block },
   );
   const original = projected.map((block) => ({ ...block }));
-  const result = { ...current, content: projected };
+  const result = { ...current, content: projected, details: nested?.details ?? current.details };
   const next = (await handler({ ...event, result }, ctx))?.result ?? result;
-  return next.content === projected && isDeepStrictEqual(projected, original)
-    ? { ...next, content }
+  return next.content === projected &&
+    isDeepStrictEqual(projected, original) &&
+    (!nested || nested.unchanged(next.details))
+    ? { ...next, content, details: nested ? current.details : next.details }
     : next;
 }
 

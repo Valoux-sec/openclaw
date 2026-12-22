@@ -1,4 +1,3 @@
-import type * as Core from "../llm/types.js";
 export type { ApiProvider } from "@openclaw/ai";
 export { PROVIDER_MODEL_INPUT, resolveProviderContext } from "@openclaw/ai/provider-types";
 export { resolveOpenAIRequestReasoning } from "../../packages/ai/src/providers/openai-request-reasoning.js";
@@ -70,13 +69,8 @@ export {
 export { createHttpProxyAgentsForTarget } from "../llm/utils/node-http-proxy.js";
 export { validateToolArguments, validateToolCall } from "../../packages/llm-core/src/validation.js";
 
-export interface ToolResultMessage<TDetails = unknown> extends Omit<
-  Core.ToolResultMessage<TDetails>,
-  "content"
-> {
-  content: (Core.TextContent | Core.ImageContent)[];
-}
-export type Message = Exclude<Core.Message, Core.ToolResultMessage> | ToolResultMessage;
-export interface Context extends Omit<Core.Context, "messages"> {
-  messages: Message[];
-}
+export type {
+  StandardContext as Context,
+  StandardMessage as Message,
+  StandardToolResultMessage as ToolResultMessage,
+} from "../llm/types.js";

@@ -3,6 +3,7 @@ import {
   type ProviderContext,
   type ProviderStreamOptions,
 } from "@openclaw/ai/provider-types";
+import { standardStreamContext, type Context } from "@openclaw/llm-core/types";
 import type { StreamFn } from "openclaw/plugin-sdk/agent-core";
 import type { AgentMessage } from "../../runtime/index.js";
 
@@ -11,47 +12,19 @@ type MessageTransform = (
   model: Parameters<StreamFn>[0],
 ) => AgentMessage[];
 type ProviderContextMaterializer = (input: {
-  context: Parameters<StreamFn>[1];
+  context: Context;
   signal?: AbortSignal;
 }) => Promise<ProviderContext>;
-
-function standardStreamContext(context: Parameters<StreamFn>[1]) {
-  if (
-    !context.messages.some(
-      (message) =>
-        message.role === "toolResult" &&
-        Array.isArray(message.content) &&
-        message.content.some((block) => block?.type === "audio"),
-    )
-  ) {
-    return context;
-  }
-  return {
-    ...context,
-    messages: context.messages.map((message) => {
-      if (message.role !== "toolResult" || !Array.isArray(message.content)) {
-        return message;
-      }
-      return {
-        ...message,
-        content: message.content.map((block) =>
-          block?.type === "audio"
-            ? {
-                type: "text" as const,
-                text: "(audio omitted: provider does not support audio input)",
-              }
-            : block,
-        ),
-      };
-    }),
-  };
-}
 
 export function wrapStreamFnWithMessageTransform(
   streamFn: StreamFn,
   transform: MessageTransform,
   materializeProviderContext?: ProviderContextMaterializer,
-): StreamFn {
+): (
+  model: Parameters<StreamFn>[0],
+  context: Context,
+  options?: ProviderStreamOptions,
+) => ReturnType<StreamFn> {
   return (model, context, options) => {
     const messages = context.messages;
     const nextMessages = transform(messages, model);
@@ -63,15 +36,40 @@ export function wrapStreamFnWithMessageTransform(
           }
         : context;
     if (!materializeProviderContext) {
-      return streamFn(model, nextContext, options);
+      return streamFn(model, standardStreamContext(nextContext), options);
     }
     let providerContext: Promise<ProviderContext> | undefined;
+    const materialize = async () => {
+      const incoming = options?.[PROVIDER_CONTEXT_HANDOFF];
+      let source = nextContext;
+      if (incoming) {
+        const original = await incoming();
+        const results = new Map(
+          original.messages.flatMap((message, index) => {
+            const projected = messages[index];
+            return message.role === "toolResult" &&
+              projected?.role === "toolResult" &&
+              projected.toolCallId === message.toolCallId &&
+              Array.isArray(message.content) &&
+              message.content.some((block) => block?.type === "audio")
+              ? [[projected, message] as const]
+              : [];
+          }),
+        );
+        if (results.size) {
+          source = {
+            ...nextContext,
+            messages: nextContext.messages.map((message) =>
+              message.role === "toolResult" ? (results.get(message) ?? message) : message,
+            ),
+          };
+        }
+      }
+      return materializeProviderContext({ context: source, signal: options?.signal });
+    };
     const handoff = async (): Promise<ProviderContext> => {
       options?.signal?.throwIfAborted();
-      return (providerContext ??= materializeProviderContext({
-        context: nextContext,
-        signal: options?.signal,
-      }));
+      return (providerContext ??= materialize());
     };
     return streamFn(model, standardStreamContext(nextContext), {
       ...options,

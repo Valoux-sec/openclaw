@@ -1,0 +1,30 @@
+import { Type } from "typebox";
+import { expect, it } from "vitest";
+import type { AgentTool, AgentToolResult, AgentToolUpdateCallback } from "./agent-core.js";
+
+it("forwards SDK tool updates and execution results to standard result consumers", async () => {
+  const parameters = Type.Object({ value: Type.String() });
+  type Details = { value: string };
+  const tool: AgentTool<typeof parameters, Details> = {
+    name: "echo",
+    label: "Echo",
+    description: "Echo a value",
+    parameters,
+    async execute(_id, { value }, _signal, onUpdate) {
+      onUpdate?.({ content: [], details: { value } });
+      return { content: [{ type: "text", text: value }], details: { value } };
+    },
+  };
+  const updates: AgentToolResult<Details>[] = [];
+  const forward: AgentToolUpdateCallback<Details> = (update) => {
+    updates.push(update);
+  };
+  const result: AgentToolResult<Details> = await tool.execute(
+    "call",
+    { value: "ok" },
+    undefined,
+    forward,
+  );
+  expect(updates).toEqual([{ content: [], details: result.details }]);
+  expect(result.content).toEqual([{ type: "text", text: "ok" }]);
+});

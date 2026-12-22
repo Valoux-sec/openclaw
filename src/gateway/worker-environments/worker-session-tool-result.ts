@@ -7,13 +7,14 @@ import {
   type WorkerGatewayToolInvokeResult,
 } from "../../../packages/gateway-protocol/src/schema/worker-gateway-tool.js";
 import { WORKER_PROTOCOL_MAX_FRAME_ID_LENGTH } from "../../../packages/gateway-protocol/src/schema/worker-protocol-primitives.js";
-import type { AgentToolResult } from "../../agents/runtime/index.js";
+import type { AgentToolResult, NativeAgentToolResult } from "../../agents/runtime/index.js";
 import type { AnyAgentTool } from "../../agents/tools/common.js";
 import type { SessionPortalToolSchema } from "../../agents/tools/portal-tool-contract.js";
 import type {
   PlacedSessionsSpawnArguments,
   PlacedSessionsSendArguments,
 } from "../../agents/tools/sessions-placement-tool-contract.js";
+import { jsonResult } from "../../agents/tools/tool-results.js";
 import type { WorkerConnectionIdentity } from "./connection-identity.js";
 
 export type WorkerSessionToolRequest = {
@@ -28,7 +29,7 @@ export type WorkerSessionToolRequest = {
 
 export type WorkerSessionToolExecutor = (
   request: WorkerSessionToolRequest,
-) => Promise<AgentToolResult<unknown>>;
+) => Promise<NativeAgentToolResult<unknown>>;
 
 export class WorkerSessionToolOutcomeUnknownError extends Error {
   constructor(cause: unknown) {
@@ -60,8 +61,7 @@ export function workerSessionToolErrorResult(error: unknown) {
     error: truncateUtf16Safe(message, MAX_WORKER_TOOL_ERROR_LENGTH),
   };
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(details) }],
-    details,
+    ...jsonResult(details),
     isError: true,
   };
 }

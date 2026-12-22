@@ -1,5 +1,6 @@
 import { isResponsesOutputLimitToolCallError } from "@openclaw/ai/diagnostics";
 import { prepareSystemPrompt } from "@openclaw/ai/internal/shared";
+import { PROVIDER_CONTEXT_HANDOFF } from "@openclaw/ai/provider-types";
 import { createEmptyTransportUsage } from "@openclaw/ai/transports";
 import {
   appendTextDeltaToAssistantMessage,
@@ -13,6 +14,7 @@ import type {
   Context,
   ToolResultMessage,
 } from "@openclaw/llm-core";
+import { standardStreamContext } from "@openclaw/llm-core/types";
 import { AssistantRepetitionGuard } from "./assistant-repetition-guard.js";
 import { REPETITIVE_OUTPUT_ERROR_MESSAGE } from "./errors.js";
 import { uuidv7 } from "./harness/session/uuid.js";
@@ -317,8 +319,10 @@ export async function streamAgentResponse(
   };
   let responseFailure: ExecutedToolCallBatch["fatal"];
   try {
-    const stream = streamFunction(config.model, llmContext, {
+    const standard = standardStreamContext(llmContext);
+    const stream = streamFunction(config.model, standard, {
       ...config,
+      ...(standard === llmContext ? {} : { [PROVIDER_CONTEXT_HANDOFF]: async () => llmContext }),
       apiKey: resolvedApiKey,
       signal: requestSignal,
       onActiveResponse: steering.onActiveResponse,

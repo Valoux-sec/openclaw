@@ -498,6 +498,33 @@ describe("installSessionToolResultGuard", () => {
     },
   );
 
+  it.each(["read", "dispatch_action"])(
+    "keeps %s audio live but omits it from session history",
+    async (toolName) => {
+      const sm = guardSessionManager(SessionManager.inMemory());
+      const audio = { type: "audio", data: "UklGRg==", mimeType: "audio/wav" } as const;
+      const text = { type: "text", text: "Clip loaded" } as const;
+      const content = [text, audio];
+      const details =
+        toolName === "dispatch_action"
+          ? { result: { content, details: { duration: 1 } } }
+          : undefined;
+      const live = { ...result("", toolName), content, details };
+      await sm.appendMessageAsync(call("call_1", toolName));
+      await sm.appendMessageAsync(live);
+      expect(live.content).toEqual([text, audio]);
+      expect(live.details?.result.content).toEqual(details ? [text, audio] : undefined);
+      const replay = sm
+        .buildSessionContext()
+        .messages.find((message) => message.role === "toolResult");
+      const omitted = [text, { type: "text", text: "[Audio omitted from session history]" }];
+      expect(replay?.content).toEqual(omitted);
+      if (details) {
+        expect(replay?.details).toEqual({ result: { content: omitted, details: { duration: 1 } } });
+      }
+    },
+  );
+
   it("suppresses only the next persisted user message when requested", () => {
     const { sm } = setup({ suppressNextUserMessagePersistence: true });
     sm.appendMessage(makeUserMessage("first", 1));

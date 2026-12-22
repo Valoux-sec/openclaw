@@ -28,7 +28,7 @@ import {
 } from "../../modes/interactive/theme/theme.js";
 import { loadTuiRuntime } from "../../modes/interactive/tui-runtime.js";
 import { getReadmePath } from "../../package-metadata.js";
-import type { AgentTool } from "../../runtime/index.js";
+import type { AgentTool, AgentToolResult } from "../../runtime/index.js";
 import { sanitizeBinaryOutput } from "../../shell-utils.js";
 import { bindAgentToolReplaySafety } from "../../tool-replay-safety.js";
 import type { ToolResultBudget } from "../../tool-result-limits.js";
@@ -822,6 +822,15 @@ export function createSkillRootReadTool(
   return wrapToolDefinition(createReadToolDefinitionInternal(cwd, options, resolveSkillRoot));
 }
 
+type ReadTool = AgentTool<typeof readToolInputSchema, ReadToolDetails>;
+
+export function createReadTool(
+  cwd: string,
+  options?: ReadToolOptions & { modelHasAudio?: false },
+): Omit<ReadTool, "execute"> & {
+  execute(...args: Parameters<ReadTool["execute"]>): Promise<AgentToolResult<ReadToolDetails>>;
+};
+export function createReadTool(cwd: string, options?: ReadToolOptions): ReadTool;
 export function createReadTool(
   cwd: string,
   options?: ReadToolOptions,

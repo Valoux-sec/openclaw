@@ -5,24 +5,28 @@ function pressure(mimeType: string, bytes: Buffer) {
   return estimateAudioTokenPressure({ mimeType, data: bytes.toString("base64") });
 }
 
-it("charges stereo PCM by playback time, excluding metadata and chunk padding", () => {
-  const wav = Buffer.alloc(54 + 192_000);
-  wav.write("RIFF");
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(2, 22);
-  wav.writeUInt32LE(48_000, 24);
-  wav.writeUInt32LE(192_000, 28);
-  wav.writeUInt16LE(4, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write("JUNK", 36);
-  wav.writeUInt32LE(1, 40);
-  wav.write("data", 46);
-  wav.writeUInt32LE(192_000, 50);
-  expect(pressure("audio/wav", wav)).toBe(38);
-});
+it.each([1, 8193])(
+  "charges stereo PCM by playback time with %i bytes of padded metadata",
+  (size) => {
+    const dataOffset = 44 + size + 1;
+    const wav = Buffer.alloc(dataOffset + 8 + 192_000);
+    wav.write("RIFF");
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.write("WAVEfmt ", 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(2, 22);
+    wav.writeUInt32LE(48_000, 24);
+    wav.writeUInt32LE(192_000, 28);
+    wav.writeUInt16LE(4, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write("JUNK", 36);
+    wav.writeUInt32LE(size, 40);
+    wav.write("data", dataOffset);
+    wav.writeUInt32LE(192_000, dataOffset + 4);
+    expect(pressure("audio/wav", wav)).toBe(38);
+  },
+);
 
 it.each([
   [0xfb, 0xe0, 40_000],
@@ -56,4 +60,20 @@ it("skips large ID3 artwork before estimating MP3 playback time", () => {
   mp3.set([1, 64, 0, 0], 6);
   mp3.set([0xff, 0xfb, 0x90, 0], start);
   expect(pressure("audio/mpeg", mp3)).toBe(326);
+});
+
+it("skips an ID3v2.4 footer before constant-rate MPEG frames", () => {
+  const tag = Buffer.from([4, 0, 0x10, 0, 0, 0, 16]);
+  const title = Buffer.from("TIT2\x00\x00\x00\x06\x00\x00\x03Audio");
+  const frame = Buffer.alloc(384);
+  frame.set([0xff, 0xfb, 0x94, 0]);
+  const mp3 = Buffer.concat([
+    Buffer.from("ID3"),
+    tag,
+    title,
+    Buffer.from("3DI"),
+    tag,
+    ...Array<Buffer>(125).fill(frame),
+  ]);
+  expect(pressure("audio/mpeg", mp3)).toBe(102);
 });

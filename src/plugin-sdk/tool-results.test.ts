@@ -9,7 +9,8 @@ import { jsonResult, textResult, type AgentToolResult } from "./tool-results.js"
 
 describe("tool result helpers", () => {
   it("keeps both SDK result exports exhaustively readable as text or image", () => {
-    function read(result: CoreResult<number> | AgentToolResult<number>) {
+    expectTypeOf<CoreResult<number>>().toEqualTypeOf<AgentToolResult<number>>();
+    function read(result: AgentToolResult<number>) {
       return result.content.map((block) => {
         if (block.type === "text") {
           return block.text;

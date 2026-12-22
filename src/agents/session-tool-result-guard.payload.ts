@@ -11,6 +11,7 @@ import {
 } from "../infra/json-utf8-bytes.js";
 import { preserveCollectedSubagentCompletions } from "../shared/subagent-completion.js";
 import { normalizeToolApprovalNote } from "../shared/tool-approval-reviews.js";
+import { TOOL_CALL_RAW_TOOL_NAME } from "./core-tool-facts.js";
 import {
   DEFAULT_MAX_LIVE_TOOL_RESULT_CHARS,
   truncateToolResultMessage,
@@ -228,6 +229,27 @@ function sanitizeToolResultDetailsForPersistence(details: unknown, toolName: str
   return enforcePersistedDetailsByteCap(out, src, originalSize);
 }
 
+function omitToolAudio<T>(content: T[]) {
+  const isAudio = (block: T) => isRecord(block) && block.type === "audio";
+  return content.some(isAudio)
+    ? content.map((block) =>
+        isAudio(block)
+          ? { type: "text" as const, text: "[Audio omitted from session history]" }
+          : block,
+      )
+    : content;
+}
+
+function omitDispatchAudio(details: unknown): unknown {
+  if (!isRecord(details) || !isRecord(details.result) || !Array.isArray(details.result.content)) {
+    return details;
+  }
+  const content = omitToolAudio(details.result.content);
+  return content === details.result.content
+    ? details
+    : { ...details, result: { ...details.result, content } };
+}
+
 export function capToolResultForPersistence(msg: AgentMessage, maxChars: number): AgentMessage {
   const withCompletion = preserveCollectedSubagentCompletions(msg);
   const capped =
@@ -237,12 +259,16 @@ export function capToolResultForPersistence(msg: AgentMessage, maxChars: number)
   if (capped.role !== "toolResult") {
     return capped;
   }
-  const details = capped.details;
-  const sanitizedDetails = sanitizeToolResultDetailsForPersistence(details, capped.toolName);
-  if (sanitizedDetails === details) {
+  const content = omitToolAudio(capped.content);
+  const sanitizedDetails = sanitizeToolResultDetailsForPersistence(capped.details, capped.toolName);
+  const details =
+    capped.toolName === TOOL_CALL_RAW_TOOL_NAME
+      ? omitDispatchAudio(sanitizedDetails)
+      : sanitizedDetails;
+  if (content === capped.content && details === capped.details) {
     return capped;
   }
-  return { ...capped, details: sanitizedDetails };
+  return { ...capped, content, details };
 }
 
 export function normalizePersistedToolResultName(

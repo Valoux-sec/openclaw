@@ -102,9 +102,7 @@ export type {
   AfterToolCallContext,
   AgentOptions,
   AgentState,
-  AgentTool,
   AgentToolProgress,
-  AgentToolUpdateCallback,
   BashExecutionMessage,
   BranchPreparation,
   BranchSummaryDetails,
@@ -122,4 +120,8 @@ export type {
   ToolExecutionMode,
 } from "../../packages/agent-core/src/index.js";
 
-export type { StandardAgentToolResult as AgentToolResult } from "../../packages/agent-core/src/types.js";
+export type {
+  StandardAgentTool as AgentTool,
+  StandardAgentToolResult as AgentToolResult,
+  StandardAgentToolUpdateCallback as AgentToolUpdateCallback,
+} from "../../packages/agent-core/src/types.js";

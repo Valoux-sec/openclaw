@@ -1,4 +1,7 @@
-import type { AgentToolResult } from "../../packages/agent-core/src/types.js";
+import type {
+  StandardAgentToolResult,
+  AgentToolResult,
+} from "../../packages/agent-core/src/types.js";
 import type { AnyAgentTool } from "./tools/common.js";
 
 type TerminalToolPresentation = { text: string };
@@ -11,9 +14,21 @@ const terminalPresentationByTool = new WeakMap<object, TerminalToolPresentationF
 
 export function setToolTerminalPresentation<T extends AnyAgentTool>(
   tool: T,
-  formatter: TerminalToolPresentationFormatter,
+  formatter: (
+    params: unknown,
+    result: StandardAgentToolResult<unknown>,
+  ) => TerminalToolPresentation | undefined,
 ): T {
-  terminalPresentationByTool.set(tool, formatter);
+  terminalPresentationByTool.set(tool, (params, result) =>
+    formatter(params, {
+      ...result,
+      content: result.content.map((block) =>
+        block.type === "audio"
+          ? { type: "text" as const, text: "[Audio omitted from terminal presentation.]" }
+          : block,
+      ),
+    }),
+  );
   return tool;
 }
 

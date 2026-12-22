@@ -14,7 +14,7 @@ import {
   DEFAULT_IMAGE_MAX_DIMENSION_PX,
   type ImageSanitizationLimits,
 } from "./image-sanitization.js";
-import type { AgentToolResult } from "./runtime/index.js";
+import type { NativeAgentToolResult as AgentToolResult } from "./runtime/index.js";
 
 type ToolContentBlock = AgentToolResult<unknown>["content"][number];
 type ImageContentBlock = Extract<ToolContentBlock, { type: "image" }>;
@@ -177,6 +177,16 @@ async function verifyImageDecodability(buffer: Buffer): Promise<boolean> {
   }
 }
 
+export function sanitizeContentBlocksImages(
+  blocks: SdkToolResult<unknown>["content"],
+  label: string,
+  opts?: ToolImageSanitizationOptions,
+): Promise<SdkToolResult<unknown>["content"]>;
+export function sanitizeContentBlocksImages(
+  blocks: ToolContentBlock[],
+  label: string,
+  opts?: ToolImageSanitizationOptions,
+): Promise<ToolContentBlock[]>;
 export async function sanitizeContentBlocksImages(
   blocks: ToolContentBlock[],
   label: string,
