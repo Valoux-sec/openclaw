@@ -1,5 +1,6 @@
+import { FsSafeError } from "@openclaw/fs-safe/errors";
 import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
-import { detectMime } from "@openclaw/media-core/mime";
+import { detectMime, mimeTypeFromFilePath } from "@openclaw/media-core/mime";
 import {
   classifyMediaReferenceSource,
   normalizeMediaReferenceSource,
@@ -31,13 +32,30 @@ export function createSandboxReadOperations(params: SandboxFileOperationsParams)
       params.bridge.resolvePath({ filePath: absolutePath, cwd: params.root }).hostPath
         ? decodeReadTextBuffer({ buffer })
         : decodeReadTextBuffer({ buffer, platform: "linux" }),
-    readFile: (absolutePath: string, signal?: AbortSignal) =>
-      params.bridge.readFile({
-        ...(/\.(?:wav|mp3)$/i.test(absolutePath) ? { maxBytes: MAX_AUDIO_BYTES } : {}),
-        filePath: absolutePath,
-        cwd: params.root,
-        signal: signal ?? params.abortSignal,
-      }),
+    readFile: async (absolutePath: string, signal?: AbortSignal) => {
+      const hint = mimeTypeFromFilePath(absolutePath);
+      const bounded = !hint || hint === "application/octet-stream" || hint.startsWith("audio/");
+      try {
+        return await params.bridge.readFile({
+          ...(bounded ? { maxBytes: MAX_AUDIO_BYTES } : {}),
+          filePath: absolutePath,
+          cwd: params.root,
+          signal: signal ?? params.abortSignal,
+        });
+      } catch (error) {
+        if (!bounded) {
+          throw error;
+        }
+        if (
+          (error instanceof RangeError &&
+            error.message === `File exceeds ${MAX_AUDIO_BYTES} bytes`) ||
+          (error instanceof FsSafeError && error.code === "too-large")
+        ) {
+          return "too-large" as const;
+        }
+        throw error;
+      }
+    },
     access: (absolutePath: string, signal?: AbortSignal) =>
       assertSandboxFileExists(params, absolutePath, signal),
     detectImageMimeType: async (absolutePath: string, buffer: Buffer) => {

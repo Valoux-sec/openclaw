@@ -7,6 +7,7 @@ import { resolveOpenAICompletionsCompat } from "../transports/openai-completions
 import { convertProviderResponsesMessages } from "../transports/openai-responses-replay-messages-internal.js";
 import type { Context, Model } from "../types.js";
 import { buildGoogleInteractionsParams } from "./google-interactions-request.js";
+import { projectGoogleMessages } from "./google-messages.js";
 import { buildGoogleGenerateContentParams } from "./google-shared.js";
 import { makeProviderModel } from "./provider-model.test-support.js";
 
@@ -108,6 +109,25 @@ it("places Gemini tool audio after the grouped function responses", () => {
       ],
     },
   ]);
+});
+
+it("marks only earlier tool recordings as removable in managed Gemini requests", () => {
+  const model = makeProviderModel("google-generative-ai", "google", "gemini-3");
+  const historicalAudio = new WeakSet<object>();
+  const contents = projectGoogleMessages({
+    model: { ...model, input: ["text", "audio"] },
+    replay: "managed",
+    requiresToolCallSignature: false,
+    historicalAudio,
+    messages: [
+      { role: "user", content: "first", timestamp: 1 },
+      ...context(model).messages,
+      { role: "user", content: "second", timestamp: 4 },
+      ...context(model).messages,
+    ],
+  });
+  const audio = contents.flatMap((turn) => turn.parts).filter((part) => part.inlineData);
+  expect(audio.map((part) => historicalAudio.has(part))).toEqual([true, true, false, false]);
 });
 
 it("projects Google Interactions tool audio as a labelled user input", () => {

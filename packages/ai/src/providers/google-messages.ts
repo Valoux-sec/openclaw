@@ -77,6 +77,7 @@ export function projectGoogleMessages(params: {
   const activeUser = params.historicalAudio
     ? transformedMessages.findLast(isMediaUserMessage)
     : undefined;
+  let beforeActiveUser = activeUser !== undefined;
   const requiresCallId = requiresGoogleToolCallId(model.id);
   const managed = params.replay === "managed";
   const sanitizeText = managed ? sanitizeTransportPayloadText : sanitizeSurrogates;
@@ -98,6 +99,9 @@ export function projectGoogleMessages(params: {
       flushToolResultRun();
     }
     if (msg.role === "user") {
+      if (msg === activeUser) {
+        beforeActiveUser = false;
+      }
       const sourceContent =
         typeof msg.content === "string"
           ? [{ type: "text" as const, text: msg.content }]
@@ -118,13 +122,7 @@ export function projectGoogleMessages(params: {
           );
         }
         const part = { inlineData: { mimeType: item.mimeType, data: item.data } };
-        if (
-          item.type === "audio" &&
-          activeUser &&
-          msg !== activeUser &&
-          !msg.synthetic &&
-          isMediaUserMessage(msg)
-        ) {
+        if (item.type === "audio" && beforeActiveUser && isMediaUserMessage(msg)) {
           params.historicalAudio?.add(part);
         }
         return part;

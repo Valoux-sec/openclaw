@@ -332,7 +332,7 @@ export function streamOpenAICompletionsRequest(
         redirectText &&
         !requestContext.messages.some(
           (message) =>
-            message.role === "user" &&
+            (message.role === "user" || message.role === "toolResult") &&
             Array.isArray(message.content) &&
             message.content.some((block) => block.type === "audio"),
         )

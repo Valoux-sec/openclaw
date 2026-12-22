@@ -103,6 +103,11 @@ function keyHint(keybinding: Keybinding, description: string): string {
   );
 }
 
+async function isMp3(buffer: Buffer): Promise<boolean> {
+  const { fileTypeFromBuffer } = await import("file-type");
+  return (await fileTypeFromBuffer(buffer))?.ext === "mp3";
+}
+
 function normalizeReadError(error: unknown, filePath: string): Error {
   if (hasErrnoCode(error, "EISDIR")) {
     return new Error(
@@ -210,7 +215,7 @@ interface ReadOperations {
   resolveQueueKey?: (absolutePath: string, signal?: AbortSignal) => string | Promise<string>;
   resolvePath?: (filePath: string, cwd: string) => string | Promise<string>;
   decodeText?: (params: { buffer: Buffer; absolutePath: string }) => string | Buffer;
-  readFile: (absolutePath: string, signal?: AbortSignal) => Promise<Buffer>;
+  readFile: (absolutePath: string, signal?: AbortSignal) => Promise<Buffer | "too-large">;
   access: (absolutePath: string, signal?: AbortSignal) => Promise<void>;
   detectImageMimeType?: (
     absolutePath: string,
@@ -525,33 +530,42 @@ function createReadToolDefinitionInternal(
                   );
                   assertFileToolNotAborted(signal);
                   capture = sourceCapture?.forPath(resolved.absolutePath);
+                  if (ops !== defaultReadOperations) {
+                    const data = await ops.readFile(resolved.absolutePath, signal);
+                    return data === "too-large"
+                      ? data
+                      : { ...resolved, buffer: data, text: undefined };
+                  }
                   return {
                     ...resolved,
-                    ...(ops === defaultReadOperations
-                      ? await captureLocalReadFile(
-                          resolved.absolutePath,
-                          {
-                            modelHasAudio,
-                            skillRoot: skillRoot ? selectedPath(resolved.absolutePath) : undefined,
-                            offset: offset ?? 1,
-                            cursor,
-                            limit:
-                              limit === undefined
-                                ? undefined
-                                : normalizePositiveLimit(limit, DEFAULT_MAX_LINES),
-                            maxChars: Math.min(DEFAULT_MAX_BYTES, maxBytes) + 2,
-                            verifySource: capture !== undefined,
-                          },
-                          signal,
-                        )
-                      : {
-                          buffer: await ops.readFile(resolved.absolutePath, signal),
-                          text: undefined,
-                        }),
+                    ...(await captureLocalReadFile(
+                      resolved.absolutePath,
+                      {
+                        modelHasAudio,
+                        skillRoot: skillRoot ? selectedPath(resolved.absolutePath) : undefined,
+                        offset: offset ?? 1,
+                        cursor,
+                        limit:
+                          limit === undefined
+                            ? undefined
+                            : normalizePositiveLimit(limit, DEFAULT_MAX_LINES),
+                        maxChars: Math.min(DEFAULT_MAX_BYTES, maxBytes) + 2,
+                        verifySource: capture !== undefined,
+                      },
+                      signal,
+                    )),
                   };
                 },
                 signal,
               );
+              if (snapshot === "too-large") {
+                assertFileToolNotAborted(signal);
+                const text = `File omitted. The file exceeds the ${formatSize(MAX_AUDIO_BYTES)} sandbox read limit. Read a shorter clip or a smaller file.`;
+                return {
+                  content: [{ type: "text", text }],
+                  details: { kind: "text", content: text },
+                };
+              }
               ({
                 absolutePath,
                 note,
@@ -595,7 +609,13 @@ function createReadToolDefinitionInternal(
                 : undefined;
             if (attachment?.class === "audio") {
               const mime = attachment.mime;
-              if (!isNativeAudioMime(mime)) {
+              if (
+                !isNativeAudioMime(mime) ||
+                (mime === "audio/mpeg" &&
+                  !audioTooLarge &&
+                  buffer.length <= MAX_AUDIO_BYTES &&
+                  !(await isMp3(buffer)))
+              ) {
                 content = [
                   {
                     type: "text",

@@ -1,3 +1,4 @@
+import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { collectTextContentBlocks } from "../content-blocks.js";
 import type { AgentMessage } from "../runtime/index.js";
 import {
@@ -7,6 +8,7 @@ import {
   COMPACTION_SUMMARY_SUFFIX,
   bashExecutionToText,
 } from "../runtime/index.js";
+import { estimateAudioTokenPressure } from "../sessions/context-token-pressure.js";
 import { isToolResultTextBlock, prepareToolResultTextChars } from "./tool-result-text-budget.js";
 
 export const TOOL_RESULT_CHARS_PER_TOKEN_ESTIMATE = 2;
@@ -60,11 +62,9 @@ function estimateContentBlockChars(content: unknown[], toolResult = false): numb
       chars += toolResult
         ? prepareToolResultTextChars(block, block.text, weight)
         : block.text.length;
-    } else if (
-      block &&
-      typeof block === "object" &&
-      (block as { type?: unknown }).type === "image"
-    ) {
+    } else if (isRecord(block) && block.type === "audio") {
+      chars += estimateAudioTokenPressure(block) * TOOL_RESULT_CHARS_PER_TOKEN_ESTIMATE;
+    } else if (isRecord(block) && block.type === "image") {
       chars += IMAGE_CHAR_ESTIMATE * weight;
     } else {
       chars += estimateUnknownChars(block) * weight;

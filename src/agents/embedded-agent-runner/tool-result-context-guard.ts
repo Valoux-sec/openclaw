@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
 import { runWithSessionTranscriptReadFence } from "../../config/sessions/session-transcript-read-fence.js";
 import { boundContextEngineAssembly } from "../../context-engine/bounded-context.js";
@@ -122,6 +123,17 @@ function truncateToolResultToChars(
       if (estimateMessageCharsCached(message, cache) <= maxChars) {
         return message;
       }
+    }
+    if (content.some((block) => isRecord(block) && block.type === "audio")) {
+      return projectContent(
+        content.filter(isText),
+        [
+          "[Audio omitted from context; read a shorter clip.]",
+          imageCount > 0 ? formatImageOmissionNotice(imageCount, 0) : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      ).message;
     }
     const omittedChars = estimateMessageChars(
       msg,

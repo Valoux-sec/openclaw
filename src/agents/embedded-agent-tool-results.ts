@@ -196,7 +196,8 @@ function sanitizeStructuredToolResult(result: object): object {
         return item;
       }
       const entry = item as Record<string, unknown>;
-      if (readStringValue(entry.type) === "image") {
+      const type = readStringValue(entry.type);
+      if (type === "image" || type === "audio") {
         const data = readStringValue(entry.data);
         const existingBytes = typeof entry.bytes === "number" ? entry.bytes : undefined;
         const bytes = data === undefined ? existingBytes : estimateBase64DecodedBytes(data);
@@ -204,7 +205,7 @@ function sanitizeStructuredToolResult(result: object): object {
         delete cleaned.data;
         return Object.assign(cleaned, { bytes, omitted: true });
       }
-      if (readStringValue(entry.type) === "text" && typeof entry.text === "string") {
+      if (type === "text" && typeof entry.text === "string") {
         return Object.assign({ ...entry }, { text: truncateToolText(entry.text) });
       }
       return entry;

@@ -333,6 +333,23 @@ it("gates dispatched computer calls on the target approval and delivers each fra
   }
 });
 
+it("delivers audio from a nested tool once without copying bytes into the code value", async () => {
+  const clip = { type: "audio" as const, mimeType: "audio/wav", data: "UklGRgQAAABXQVZF" };
+  const tool = pluginToolWithExecute("recording", "Read audio", async () => ({
+    content: [clip],
+    details: { format: "wav" },
+  }));
+  const h = createCatalogCodeModeHarness([tool]);
+  refs.push(h.catalogRef);
+  const result = await h.execute(
+    "const clip = await recording({}); await yield_control(); return clip;",
+  );
+  expect(result.content.filter((block) => block.type === "audio")).toEqual([clip]);
+  const done = await h.tools[1]!.execute("resume", { runId: resultDetails(result).runId });
+  expect(resultDetails(done).value).toEqual({ format: "wav" });
+  expect(JSON.stringify(done)).not.toContain(clip.data);
+});
+
 it("counts image-only output both at completion and before a wait", async () => {
   const h = createCatalogCodeModeHarness([desktop().computer]);
   refs.push(h.catalogRef);

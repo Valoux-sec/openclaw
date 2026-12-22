@@ -28,10 +28,12 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
       deliveryResults.push(event.result);
     },
   });
+  const audio = { type: "audio" as const, data: "YWJjZA==", mimeType: "audio/wav" };
   const result = {
     content: [
       { type: "text" as const, text: output },
       { type: "image" as const, data: "aGVsbG8=", mimeType: "image/png" },
+      audio,
     ],
     details: { status: "completed", aggregated: output, credentials: { apiKey: secret } },
   };
@@ -40,6 +42,7 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
     content: [
       { type: "text", text: output },
       { type: "image", mimeType: "image/png", bytes: 5, omitted: true },
+      { type: "audio", mimeType: "audio/wav", bytes: 4, omitted: true },
     ],
     details: { status: "completed", aggregated: output, credentials: { apiKey: secret } },
   };
@@ -84,6 +87,7 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
         content: [
           { type: "text", text: output },
           { type: "image", data: "aGVsbG8=", mimeType: "image/png" },
+          audio,
         ],
         details: expectedResult.details,
         isError: false,

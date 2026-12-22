@@ -210,8 +210,8 @@ export class ToolSearchRuntime {
   private readonly terminalTargetBatchByParent = new Map<string, boolean>();
   private readonly recalledMemory = new Set<string>();
   private readonly networkInvocations = new Map<string, { active: number; observed: boolean }>();
-  private readonly valueDeliveryImages: {
-    images: AgentToolResult<unknown>["content"];
+  private readonly valueDeliveryMedia: {
+    media: AgentToolResult<unknown>["content"];
     bindFrame?: ComputerFrameDelivery;
   }[] = [];
 
@@ -432,17 +432,17 @@ export class ToolSearchRuntime {
     this.toolResultTextBytes = 0;
   }
 
-  drainValueDeliveryImages(toolCallId: string): AgentToolResult<unknown>["content"] | undefined {
-    if (this.valueDeliveryImages.length === 0) {
+  drainValueDeliveryMedia(toolCallId: string): AgentToolResult<unknown>["content"] | undefined {
+    if (this.valueDeliveryMedia.length === 0) {
       return undefined;
     }
-    const images: AgentToolResult<unknown>["content"] = [];
-    for (const delivery of this.valueDeliveryImages) {
-      images.push(...delivery.images);
-      delivery.bindFrame?.(toolCallId, delivery.images);
+    const media: AgentToolResult<unknown>["content"] = [];
+    for (const delivery of this.valueDeliveryMedia) {
+      media.push(...delivery.media);
+      delivery.bindFrame?.(toolCallId, delivery.media);
     }
-    this.valueDeliveryImages.length = 0;
-    return images;
+    this.valueDeliveryMedia.length = 0;
+    return media;
   }
 
   observeNetworkContent(parentToolCallId: string): void {
@@ -747,15 +747,15 @@ export class ToolSearchRuntime {
         );
       }
       if (delivery === "value") {
-        let images: AgentToolResult<unknown>["content"] | undefined;
+        let media: AgentToolResult<unknown>["content"] | undefined;
         for (const block of acceptedResult.content) {
-          if (block.type === "image") {
-            (images ??= []).push(block);
+          if (block.type === "image" || block.type === "audio") {
+            (media ??= []).push(block);
           }
         }
-        if (images) {
+        if (media) {
           this.hasCodeModeOutput = true;
-          this.valueDeliveryImages.push({ images, bindFrame: frameDelivery });
+          this.valueDeliveryMedia.push({ media, bindFrame: frameDelivery });
         }
       } else {
         frameDelivery?.(parentToolCallId, acceptedResult.content);

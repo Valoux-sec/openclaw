@@ -197,6 +197,28 @@ describe("installToolResultContextGuard", () => {
     expect(agent.state).toMatchObject({ isStreaming: false, errorMessage: undefined });
   });
 
+  it("preserves native audio through the guard and model conversion", async () => {
+    const audio = {
+      type: "audio" as const,
+      data: Buffer.alloc(44 + 30 * 16_000 * 2).toString("base64"),
+      mimeType: "audio/wav",
+    };
+    const source = castAgentMessage({
+      ...makeReadToolResult("audio", ""),
+      content: [textBlock("Read audio file [audio/wav]"), audio],
+    });
+    const projected = await project([source], 32_768);
+    const [result] = convertToLlm(projected);
+    expect(result?.role === "toolResult" && result.content.includes(audio)).toBe(true);
+    expect(estimateMessageTokenPressure(source)).toBeLessThan(32_768);
+    const [bounded] = await project([source], 1_024);
+    const omitted = expectDefined(bounded, "bounded audio result");
+    expect(getAllToolResultText(omitted)).toContain(
+      "Audio omitted from context; read a shorter clip",
+    );
+    expect(estimateMessageCharsCached(omitted, new WeakMap())).toBeLessThanOrEqual(1_024);
+  });
+
   it("omits oversized metadata within the cap", async () => {
     const metadata = { type: "custom", value: "m".repeat(8_192) };
     const hint = textBlock("Inspect src/fixture.ts before retrying.");

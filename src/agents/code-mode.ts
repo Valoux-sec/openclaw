@@ -432,9 +432,9 @@ export function createCodeModeTools(
     if (result.status === "completed") {
       runtime?.clearToolText();
     }
-    const images = runtime?.drainValueDeliveryImages(toolCallId);
-    if (images?.length) {
-      controlResult.content.push(...images);
+    const media = runtime?.drainValueDeliveryMedia(toolCallId);
+    if (media?.length) {
+      controlResult.content.push(...media);
     }
     runtime?.sourceReplyCell.attach(controlResult, result.status);
     return copyInternalToolResultState(controlResult, {

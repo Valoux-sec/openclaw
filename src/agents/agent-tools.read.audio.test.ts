@@ -1,6 +1,7 @@
 import { mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { FsSafeError } from "@openclaw/fs-safe/errors";
 import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { FILE_TYPE_SNIFF_MAX_BYTES } from "@openclaw/media-core/mime";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -114,4 +115,61 @@ it("omits unsupported audio instead of decoding it as text", async () => {
   expect((await read("other.flac", true)).content).toEqual([
     { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
   ]);
+});
+
+it.each(["clip.wav", "clip.bin"])("bounds oversized sandbox reads of %s", async (name) => {
+  await writeFile(join(root, name), wav());
+  const bridge = createContainerWorkspaceSandboxFsBridge(root);
+  const readFile = vi
+    .spyOn(bridge, "readFile")
+    .mockRejectedValue(
+      name === "clip.wav"
+        ? new RangeError(`File exceeds ${MAX_AUDIO_BYTES} bytes`)
+        : new FsSafeError("too-large", "Sandbox file exceeds the bounded read limit."),
+    );
+  const tool = createSandboxedReadTool({ root: "/workspace", bridge, modelHasAudio: true });
+  const result = await tool.execute("sandbox", { path: `/workspace/${name}` });
+  expect(readFile).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ maxBytes: MAX_AUDIO_BYTES }),
+  );
+  expect(result.content).toEqual([
+    { type: "text", text: expect.stringContaining("Read a shorter clip") },
+  ]);
+});
+
+it("propagates unrelated sandbox range errors", async () => {
+  await writeFile(join(root, "clip.wav"), wav());
+  const bridge = createContainerWorkspaceSandboxFsBridge(root);
+  vi.spyOn(bridge, "readFile").mockRejectedValue(new RangeError("invalid offset"));
+  const tool = createSandboxedReadTool({ root: "/workspace", bridge, modelHasAudio: true });
+  await expect(tool.execute("sandbox", { path: "/workspace/clip.wav" })).rejects.toThrow(
+    "invalid offset",
+  );
+});
+
+it.each([0xffff9000, 0xfffd9000])("does not attach non-MP3 MPEG audio (%i)", async (header) => {
+  const frame = Buffer.alloc(1024);
+  frame.writeUInt32BE(header);
+  await writeFile(join(root, "clip.mp3"), frame);
+  expect((await read("clip.mp3", true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
+  ]);
+});
+
+it("keeps large sandbox logs readable in pages", async () => {
+  await writeFile(join(root, "events.log"), "first line\nsecond line\n");
+  const bridge = createContainerWorkspaceSandboxFsBridge(root);
+  const readFile = bridge.readFile.bind(bridge);
+  bridge.readFile = async (params) => {
+    if (params.maxBytes !== undefined && params.maxBytes < MAX_AUDIO_BYTES + 1) {
+      throw new FsSafeError("too-large", "Sandbox file exceeds the bounded read limit.");
+    }
+    return readFile(params);
+  };
+  const tool = createSandboxedReadTool({ root: "/workspace", bridge, modelHasAudio: true });
+  const result = await tool.execute("log", { path: "/workspace/events.log", limit: 1 });
+  expect(result.content[0]).toMatchObject({
+    type: "text",
+    text: expect.stringContaining("first line"),
+  });
 });

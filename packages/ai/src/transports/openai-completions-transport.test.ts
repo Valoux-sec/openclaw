@@ -12,7 +12,11 @@ import {
   writeSse,
 } from "./openai-completions-suite.test-support.js";
 import { createOpenAICompletionsTransportStreamFn } from "./openai-completions-transport.js";
-import { makeCompletionsChunk, makeCompletionsModel } from "./openai-completions.test-support.js";
+import {
+  createAssistantOutput,
+  makeCompletionsChunk,
+  makeCompletionsModel,
+} from "./openai-completions.test-support.js";
 import { buildOpenAISdkRequestOptions } from "./openai-transport-params.js";
 
 async function captureTransportRequest(
@@ -154,6 +158,41 @@ describe("openai completions transport", () => {
         : { type: "function", function: { name: "read" } },
     );
     expect(body.reasoning?.effort).toBe(native ? "high" : undefined);
+  });
+
+  it("keeps retained tool recordings on managed Chat Completions for reasoning tools", async () => {
+    const model = makeCompletionsModel({ provider: "openai", reasoning: true });
+    const tools = [{ name: "lookup", description: "Look up", parameters: {} }];
+    const options = {
+      toolChoice: { type: "function", function: { name: "lookup" } },
+      [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+      [PROVIDER_CONTEXT_HANDOFF]: async () => ({
+        tools,
+        messages: [
+          { role: "user", timestamp: 0, content: "find the recording" },
+          {
+            ...createAssistantOutput(model),
+            content: [{ type: "toolCall", id: "a", name: "lookup", arguments: {} }],
+            stopReason: "toolUse",
+          },
+          {
+            role: "toolResult",
+            toolCallId: "a",
+            toolName: "lookup",
+            isError: false,
+            timestamp: 1,
+            content: [{ type: "audio", mimeType: "audio/wav", data: "UklGRg==" }],
+          },
+        ],
+      }),
+    } satisfies OpenAICompletionsOptions;
+    const { request } = await captureTransportRequest(model, tools, options);
+    expect(new URL(request.url).pathname).toBe("/v1/chat/completions");
+    const body = await request.json();
+    expect(body.messages.at(-1).content).toContainEqual({
+      type: "input_audio",
+      input_audio: { data: "UklGRg==", format: "wav" },
+    });
   });
 
   it.each([true, false])(
