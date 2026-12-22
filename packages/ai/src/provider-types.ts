@@ -47,7 +47,7 @@ export function acceptsAudioBlocks(api: string | undefined): boolean {
   return transportMedia(api)?.audio !== undefined;
 }
 
-export type AudioContent = Omit<Llm.ImageContent, "type"> & { type: "audio" };
+export type AudioContent = Llm.AudioContent;
 export type VideoContent = Omit<Llm.ImageContent, "type"> & { type: "video" };
 export type MediaContent = Llm.ImageContent | AudioContent | VideoContent;
 export type ModelInputContent = Llm.TextContent | MediaContent;

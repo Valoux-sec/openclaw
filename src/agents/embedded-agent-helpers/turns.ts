@@ -46,7 +46,9 @@ type UserContentBlock = Extract<
   Extract<AgentMessage, { role: "user" }>["content"],
   readonly unknown[]
 >[number];
-type ReplayContentBlock = AssistantContent[number] | UserContentBlock;
+type ReplayContentBlock =
+  | AssistantContent[number]
+  | Extract<AgentMessage, { role: "toolResult" }>["content"][number];
 
 function isToolCallBlock(block: ReplayContentBlock): boolean {
   const type = asOptionalObjectRecord(block)?.type;

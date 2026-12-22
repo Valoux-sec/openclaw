@@ -113,6 +113,9 @@ function cacheTtlMessageChars(message: AgentMessage): number {
     if (text !== undefined) {
       return chars + estimateStringChars(text);
     }
+    if (block.type === "audio" && typeof block.data === "string") {
+      return chars + block.data.length;
+    }
     if (block.type === "image") {
       return chars + CACHE_TTL_IMAGE_CHARS;
     }
@@ -145,15 +148,21 @@ function softPruneCacheTtlToolResult(
   message: CacheTtlToolResultMessage,
 ): CacheTtlToolResultMessage {
   const content = Array.isArray(message.content) ? message.content : [];
-  const hasImage = content.some((block) => isRecord(block) && block.type === "image");
+  const hasMedia = content.some(
+    (block) => isRecord(block) && (block.type === "image" || block.type === "audio"),
+  );
   const text = content
     .flatMap(
       (block) =>
         cacheTtlText(block) ??
-        (isRecord(block) && block.type === "image" ? CACHE_TTL_IMAGE_MARKER : []),
+        (isRecord(block) && block.type === "image"
+          ? CACHE_TTL_IMAGE_MARKER
+          : isRecord(block) && block.type === "audio"
+            ? "[audio removed during context pruning]"
+            : []),
     )
     .join("\n");
-  if (!hasImage && text.length <= 4_000) {
+  if (!hasMedia && text.length <= 4_000) {
     return message;
   }
   const headAndTail =

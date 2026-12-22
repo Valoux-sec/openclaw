@@ -130,7 +130,12 @@ function finishReplayImageContent(
       }
       // SAFETY: user/tool-result sanitation preserves text/image blocks or substitutes an omission text block.
       const userOrResultContent = content as AgentToolResult<unknown>["content"];
-      return content === row.content ? row : { ...row, content: userOrResultContent };
+      if (content === row.content) {
+        return row;
+      }
+      return row.role === "user"
+        ? { ...row, content: userOrResultContent.filter((block) => block.type !== "audio") }
+        : { ...row, content: userOrResultContent };
     },
   });
 }

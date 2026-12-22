@@ -14,7 +14,6 @@ import type {
   PlacedSessionsSpawnArguments,
   PlacedSessionsSendArguments,
 } from "../../agents/tools/sessions-placement-tool-contract.js";
-import { jsonResult } from "../../agents/tools/tool-results.js";
 import type { WorkerConnectionIdentity } from "./connection-identity.js";
 
 export type WorkerSessionToolRequest = {
@@ -56,11 +55,13 @@ const MAX_WORKER_TOOL_ERROR_LENGTH = 1_024;
 
 export function workerSessionToolErrorResult(error: unknown) {
   const message = error instanceof Error ? error.message : "Worker session operation failed";
+  const details = {
+    status: "error",
+    error: truncateUtf16Safe(message, MAX_WORKER_TOOL_ERROR_LENGTH),
+  };
   return {
-    ...jsonResult({
-      status: "error",
-      error: truncateUtf16Safe(message, MAX_WORKER_TOOL_ERROR_LENGTH),
-    }),
+    content: [{ type: "text" as const, text: JSON.stringify(details) }],
+    details,
     isError: true,
   };
 }

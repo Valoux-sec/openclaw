@@ -6,10 +6,11 @@ import { basename, dirname, isAbsolute, relative, resolve as resolvePath, sep } 
 import type { Component, Keybinding, Text } from "@earendil-works/pi-tui";
 import { FsSafeError } from "@openclaw/fs-safe/errors";
 import { classifyAttachmentBytes } from "@openclaw/media-core/attachment-classify";
+import { isNativeAudioMime, MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { racePromiseWithAbortSignal } from "../../../infra/abort-signal.js";
 import { hasErrnoCode, toErrorObject } from "../../../infra/errors.js";
 import { shortenPathWithHome } from "../../../infra/home-display.js";
-import type { ImageContent, TextContent } from "../../../llm/types.js";
+import type { ImageContent, TextContent, ToolResultMessage } from "../../../llm/types.js";
 import {
   classifyMediaReferenceSource,
   normalizeMediaReferenceSource,
@@ -230,6 +231,7 @@ export interface ReadToolOptions {
   maxBytes?: number;
   modelBudget?: ToolResultBudget;
   modelHasVision?: boolean;
+  modelHasAudio?: boolean;
 }
 
 type ReadRenderArgs = {
@@ -383,7 +385,7 @@ function formatCompactReadCall(
 
 function formatReadResult(
   args: ReadRenderArgs | undefined,
-  result: { content: (TextContent | ImageContent)[]; details?: ReadToolDetails },
+  result: { content: ToolResultMessage["content"]; details?: ReadToolDetails },
   options: ToolRenderResultOptions,
   theme: Theme,
   showImages: boolean,
@@ -452,7 +454,7 @@ function createReadToolDefinitionInternal(
   const definition: ToolDefinition<typeof readToolInputSchema, ReadToolDetails> = {
     name: "read",
     label: "read",
-    description: `Read text/image file (jpg/png/gif/webp/bmp); images attach to model context. Text caps ${DEFAULT_MAX_LINES} lines or ${DEFAULT_MAX_BYTES / 1024}KB. Continue with offset/limit, or cursor within a long line. Totals are absent until EOF is reached.`,
+    description: `Read text/image file (jpg/png/gif/webp/bmp); images attach to model context.${options?.modelHasAudio ? " WAV/MP3 audio attaches to model context." : ""} Text caps ${DEFAULT_MAX_LINES} lines or ${DEFAULT_MAX_BYTES / 1024}KB. Continue with offset/limit, or cursor within a long line. Totals are absent until EOF is reached.`,
     promptSnippet: "Read file contents",
     promptGuidelines: ["Use read to examine files and its offset, limit, or cursor to continue."],
     parameters: readToolInputSchema,
@@ -472,13 +474,18 @@ function createReadToolDefinitionInternal(
       }
       return await racePromiseWithAbortSignal(
         async (): Promise<{
-          content: (TextContent | ImageContent)[];
+          content: ToolResultMessage["content"];
           details: ReadToolDetails;
         }> => {
           try {
             let absolutePath: string;
             let note: string | undefined;
             let buffer: Buffer;
+            const modelHasAudio =
+              options?.modelHasAudio ??
+              ctx?.model?.input.some((input: string) => input === "audio") ??
+              false;
+            let audioTooLarge: boolean | undefined;
             let capturedText: ReadTextCapture | undefined;
             const sourceCapture = memoryReadSourceCapture.getStore();
             let capture: ((version: string, sha256?: string) => void) | undefined;
@@ -524,6 +531,7 @@ function createReadToolDefinitionInternal(
                       ? await captureLocalReadFile(
                           resolved.absolutePath,
                           {
+                            modelHasAudio,
                             skillRoot: skillRoot ? selectedPath(resolved.absolutePath) : undefined,
                             offset: offset ?? 1,
                             cursor,
@@ -544,7 +552,15 @@ function createReadToolDefinitionInternal(
                 },
                 signal,
               );
-              ({ absolutePath, note, buffer, text: capturedText, version, sha256 } = snapshot);
+              ({
+                absolutePath,
+                note,
+                buffer,
+                audioTooLarge,
+                text: capturedText,
+                version,
+                sha256,
+              } = snapshot);
             } catch (error) {
               if (
                 signal?.aborted ||
@@ -570,14 +586,43 @@ function createReadToolDefinitionInternal(
                   : detectSupportedImageMimeType(buffer));
             const attachment =
               mimeType || capturedText ? undefined : await classifyAttachmentBytes({ buffer });
-            let content: (TextContent | ImageContent)[];
+            let content: ToolResultMessage["content"];
             let textDetails: Extract<ReadToolDetails, { kind: "text" | "truncated" }> | undefined;
             const modelHasVision = options?.modelHasVision ?? ctx?.model?.input.includes("image");
             const nonVisionImageNote =
               modelHasVision === false
                 ? "[Current model does not support images. The image will be omitted from this request.]"
                 : undefined;
-            if (attachment?.class === "document") {
+            if (attachment?.class === "audio") {
+              const mime = attachment.mime;
+              if (!isNativeAudioMime(mime)) {
+                content = [
+                  {
+                    type: "text",
+                    text: `Audio omitted [${mime}]. Convert the file to WAV or MP3 and read it again.`,
+                  },
+                ];
+              } else if (!modelHasAudio) {
+                content = [
+                  {
+                    type: "text",
+                    text: `Audio omitted [${mime}]. The current model does not support audio input.`,
+                  },
+                ];
+              } else if (audioTooLarge || buffer.length > MAX_AUDIO_BYTES) {
+                content = [
+                  {
+                    type: "text",
+                    text: `Audio omitted [${mime}]. File exceeds the ${formatSize(MAX_AUDIO_BYTES)} audio limit. Read a shorter clip.`,
+                  },
+                ];
+              } else {
+                content = [
+                  { type: "text", text: `Read audio file [${mime}]` },
+                  { type: "audio", data: buffer.toString("base64"), mimeType: mime },
+                ];
+              }
+            } else if (attachment?.class === "document") {
               content = [
                 {
                   type: "text",

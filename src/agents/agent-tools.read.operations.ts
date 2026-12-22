@@ -1,3 +1,4 @@
+import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { detectMime } from "@openclaw/media-core/mime";
 import {
   classifyMediaReferenceSource,
@@ -32,6 +33,7 @@ export function createSandboxReadOperations(params: SandboxFileOperationsParams)
         : decodeReadTextBuffer({ buffer, platform: "linux" }),
     readFile: (absolutePath: string, signal?: AbortSignal) =>
       params.bridge.readFile({
+        ...(/\.(?:wav|mp3)$/i.test(absolutePath) ? { maxBytes: MAX_AUDIO_BYTES } : {}),
         filePath: absolutePath,
         cwd: params.root,
         signal: signal ?? params.abortSignal,

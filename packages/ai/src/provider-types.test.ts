@@ -27,8 +27,8 @@ import {
 } from "./provider-types.js";
 
 describe("provider call types", () => {
-  it("keeps audio and video at the provider boundary without widening canonical contracts", () => {
-    expectTypeOf<AudioContent>().toEqualTypeOf<Omit<ImageContent, "type"> & { type: "audio" }>();
+  it("allows audio tool results while keeping user audio and video at the provider boundary", () => {
+    expectTypeOf<AudioContent>().toEqualTypeOf<{ type: "audio"; data: string; mimeType: string }>();
     expectTypeOf<VideoContent>().toEqualTypeOf<Omit<ImageContent, "type"> & { type: "video" }>();
     expectTypeOf<MediaContent>().toEqualTypeOf<ImageContent | AudioContent | VideoContent>();
     expectTypeOf<ModelInputContent>().toEqualTypeOf<TextContent | MediaContent>();
@@ -57,7 +57,7 @@ describe("provider call types", () => {
     expectTypeOf<Context["messages"][number]>().toEqualTypeOf<Message>();
     expectTypeOf<Model["input"][number]>().toEqualTypeOf<"text" | "image">();
     expectTypeOf<ToolResultMessage["content"][number]>().toEqualTypeOf<
-      TextContent | ImageContent
+      TextContent | ImageContent | AudioContent
     >();
     expectTypeOf<ImagesModel["input"][number]>().toEqualTypeOf<"text" | "image">();
   });

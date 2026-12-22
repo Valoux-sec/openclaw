@@ -1,5 +1,6 @@
 import type { Context, Model } from "@openclaw/llm-core";
 import { expect, it, onTestFinished, vi } from "vitest";
+import { assistantMessage } from "../provider-transport-parity.test-support.js";
 import {
   PROVIDER_CONTEXT_HANDOFF,
   PROVIDER_MODEL_INPUT,
@@ -172,4 +173,39 @@ it("continues matching audio-only history and replays when its bytes change", as
     role: "user",
     content: [{ type: "input_audio", input_audio: { format: "wav", data: changed.data } }],
   });
+});
+
+it("sends managed tool audio once in a labelled user message after the function output", async () => {
+  const server = await loopback();
+  const call = { type: "toolCall" as const, id: "call_listen", name: "listen", arguments: {} };
+  const context: Context = {
+    messages: [
+      userMessage("listen"),
+      assistantMessage(model, [call], { stopReason: "toolUse" }),
+      {
+        role: "toolResult",
+        toolCallId: call.id,
+        toolName: call.name,
+        isError: false,
+        timestamp: 2,
+        content: [wav, { ...mp3, mimeType: "audio/ogg" }],
+      },
+    ],
+  };
+  const result = await (await transport(model, context, options)).result();
+  expect(result.stopReason).toBe("stop");
+  expect(server.requests[0]?.input).toEqual([
+    expect.objectContaining({ role: "user", content: [{ type: "input_text", text: "listen" }] }),
+    expect.objectContaining({ type: "function_call", call_id: call.id }),
+    {
+      type: "function_call_output",
+      call_id: call.id,
+      output: "(audio omitted: expected WAV or MP3 audio)",
+    },
+    {
+      type: "message",
+      role: "user",
+      content: [{ type: "input_text", text: "Audio from tool result #1 (listen):" }, wireWav],
+    },
+  ]);
 });

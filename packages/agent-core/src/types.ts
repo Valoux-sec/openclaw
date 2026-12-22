@@ -36,7 +36,7 @@ export interface DeferredToolCallContext {
 }
 
 export interface AfterToolCallResult {
-  content?: (TextContent | ImageContent)[];
+  content?: ToolResultMessage["content"];
   details?: unknown;
   isError?: boolean;
   terminate?: boolean;
@@ -219,7 +219,7 @@ export interface AgentToolProgress {
 }
 
 export interface AgentToolResult<T> {
-  content: (TextContent | ImageContent)[];
+  content: ToolResultMessage["content"];
   details: T;
   progress?: AgentToolProgress;
   terminate?: boolean;

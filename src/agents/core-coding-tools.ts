@@ -128,6 +128,7 @@ function wrapWorkspaceSkillRead(
         maxBytes: resolveAdaptiveReadMaxBytes(options),
         modelBudget: resolveToolResultBudget(options.modelContextWindowTokens),
         modelHasVision: options.modelHasVision,
+        modelHasAudio: options.modelHasAudio,
         operations: {
           resolvePath: () => sourcePath,
           resolveQueueKey: (filePath) => `workspace-skill:${filePath}`,
@@ -184,6 +185,7 @@ type CoreCodingToolsOptions = {
   modelContextWindowTokens?: number;
   imageSanitization?: ImageSanitizationLimits;
   modelHasVision?: boolean;
+  modelHasAudio?: boolean;
   prepareHostFileMutation?: HostFileMutationPreparer;
   applyPatchEnabled: boolean;
   applyPatchWorkspaceOnly: boolean;
@@ -330,6 +332,7 @@ export function createCoreCodingTools(options: CoreCodingToolsOptions): AnyAgent
           modelContextWindowTokens: options.modelContextWindowTokens,
           imageSanitization: options.imageSanitization,
           modelHasVision: options.modelHasVision,
+          modelHasAudio: options.modelHasAudio,
         })
       : createSkillRootReadTool(
           options.codingRoot,
@@ -337,6 +340,7 @@ export function createCoreCodingTools(options: CoreCodingToolsOptions): AnyAgent
             maxBytes: resolveAdaptiveReadMaxBytes(options),
             modelBudget: resolveToolResultBudget(options.modelContextWindowTokens),
             modelHasVision: options.modelHasVision,
+            modelHasAudio: options.modelHasAudio,
           },
           resolveSelectedSkillRead,
         );

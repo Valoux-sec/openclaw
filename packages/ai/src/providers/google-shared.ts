@@ -13,6 +13,7 @@ import {
 } from "../internal/google-model-family.js";
 import { clampThinkingLevel } from "../model-utils.js";
 import { transformProviderMessages as transformMessages } from "../provider-transcript-transform.js";
+import { PROVIDER_MODEL_INPUT, type ProviderStreamOptions } from "../provider-types.js";
 import {
   googleModelSupportsMinimalThinking,
   googleSupportsXHighThinking,
@@ -49,7 +50,7 @@ type GoogleThinkingOptions = {
   level?: `${ThinkingLevel}`;
 };
 
-export type GoogleProviderOptions = StreamOptions & {
+export type GoogleProviderOptions = ProviderStreamOptions & {
   topP?: number;
   seed?: number;
   toolChoice?: "auto" | "none" | "any";
@@ -117,9 +118,10 @@ export function buildGoogleGenerateContentParams<T extends GoogleApiType>(
   context: Context,
   options: GoogleProviderOptions = {},
 ): Omit<GenerateContentParameters, "contents"> & { contents: Content[] } {
+  const target = { ...model, input: options[PROVIDER_MODEL_INPUT] ?? model.input };
   const contents: Content[] = projectGoogleMessages({
-    model,
-    messages: transformMessages(context.messages, model, (id) =>
+    model: target,
+    messages: transformMessages(context.messages, target, (id) =>
       requiresGoogleToolCallId(model.id) ? id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) : id,
     ),
     tools: context.tools,

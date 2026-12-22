@@ -33,6 +33,7 @@ import { createOpenClawCodingToolsInternalAsync } from "./agent-tools.async.js";
 import { prepareConversationCapabilityProfile } from "./conversation-capability-profile.js";
 import { resolveModelAsync } from "./embedded-agent-runner/model.js";
 import { resolveBundledStaticCatalogModel } from "./embedded-agent-runner/model.static-catalog.js";
+import { resolveAttemptProviderInput } from "./model-input.js";
 import { normalizeStaticProviderModelId } from "./model-selection-normalize.js";
 import { resolveCatalogOwnedModelCompat } from "./model-thinking-compat.js";
 import { supportsModelTools } from "./model-tool-support.js";
@@ -409,6 +410,12 @@ export async function resolveEffectiveToolInventory(
         config: params.cfg,
         modelApi: runtimeModelContext.modelApi,
         modelBaseUrl: runtimeModelContext.runtimeModel?.baseUrl,
+        modelHasAudio:
+          params.modelHasAudio ??
+          (runtimeModelContext.runtimeModel &&
+            resolveAttemptProviderInput(runtimeModelContext.runtimeModel, params.cfg)?.includes(
+              "audio",
+            )),
         modelHasVision:
           params.modelHasVision ?? runtimeModelContext.runtimeModel?.input?.includes("image"),
         modelCompat,

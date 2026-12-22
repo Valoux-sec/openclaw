@@ -538,19 +538,19 @@ export function fitColdHistory(
   return { messages: fitted, dropped };
 }
 
-function withoutImages(message: AgentMessage, id: string): AgentMessage {
+function withoutMedia(message: AgentMessage, id: string): AgentMessage {
   if (
     (message.role !== "user" && message.role !== "toolResult") ||
     typeof message.content === "string" ||
-    !message.content.some((block) => block.type === "image")
+    !message.content.some((block) => block.type === "image" || block.type === "audio")
   ) {
     return message;
   }
   return {
     ...message,
     content: message.content.map((block) =>
-      block.type === "image"
-        ? { type: "text" as const, text: `[image omitted, message ${id}]` }
+      block.type === "image" || block.type === "audio"
+        ? { type: "text" as const, text: `[${block.type} omitted, message ${id}]` }
         : block,
     ),
   };
@@ -709,7 +709,7 @@ export function createColdCheckpointRequest(params: {
     (selected) => {
       const message = projectSessionContextMessage(selected);
       return message && message.role !== "compactionSummary"
-        ? [{ id: selected.entry.id, message: withoutImages(message, selected.entry.id) }]
+        ? [{ id: selected.entry.id, message: withoutMedia(message, selected.entry.id) }]
         : [];
     },
   );

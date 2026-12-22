@@ -536,6 +536,7 @@ type SandboxToolParams = {
   modelContextWindowTokens?: number;
   imageSanitization?: ImageSanitizationLimits;
   modelHasVision?: boolean;
+  modelHasAudio?: boolean;
 };
 
 function withSandboxToolAbortSignal<TDetails>(
@@ -592,6 +593,7 @@ export function createSandboxedReadTool(params: SandboxToolParams) {
       maxBytes: resolveAdaptiveReadMaxBytes(params),
       modelBudget: resolveToolResultBudget(params.modelContextWindowTokens),
       modelHasVision: params.modelHasVision,
+      modelHasAudio: params.modelHasAudio,
     }),
   );
   return withSandboxToolAbortSignal(

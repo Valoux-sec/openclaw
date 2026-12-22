@@ -15,6 +15,7 @@ import { hasRuntimeContextMarker, type Tool } from "../types.js";
 import { sortPromptCacheToolsByName } from "../utils/prompt-cache-stability.js";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.js";
 import { googleToolParameters, mapGoogleToolArguments } from "./google-tool-parameters.js";
+import { projectToolAudio } from "./tool-result-audio.js";
 import { describeToolResultMediaPlaceholder, extractToolResultText } from "./tool-result-text.js";
 
 type GoogleContentPart = Part & Record<string, unknown>;
@@ -91,7 +92,8 @@ export function projectGoogleMessages(params: {
     activeToolResultParts = undefined;
   };
 
-  for (const msg of transformedMessages) {
+  const supportsAudio = model.api === "google-generative-ai" && model.input.includes("audio");
+  for (const msg of projectToolAudio(transformedMessages, supportsAudio)) {
     if (msg.role !== "toolResult") {
       flushToolResultRun();
     }
@@ -105,10 +107,7 @@ export function projectGoogleMessages(params: {
           return { text: sanitizeText(item.text) || " " };
         }
         if (item.type === "audio") {
-          const reason =
-            model.api === "google-generative-ai" && model.input.includes("audio")
-              ? invalidAudioReason(item)
-              : AUDIO_OMISSION;
+          const reason = supportsAudio ? invalidAudioReason(item) : AUDIO_OMISSION;
           if (reason) {
             return { text: reason };
           }
@@ -119,7 +118,13 @@ export function projectGoogleMessages(params: {
           );
         }
         const part = { inlineData: { mimeType: item.mimeType, data: item.data } };
-        if (item.type === "audio" && activeUser && msg !== activeUser && isMediaUserMessage(msg)) {
+        if (
+          item.type === "audio" &&
+          activeUser &&
+          msg !== activeUser &&
+          !msg.synthetic &&
+          isMediaUserMessage(msg)
+        ) {
           params.historicalAudio?.add(part);
         }
         return part;

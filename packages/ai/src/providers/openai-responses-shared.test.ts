@@ -494,7 +494,7 @@ describe("convertResponsesMessages", () => {
       [{ type: "input_image", detail: "auto", image_url: "data:image/png;base64,aW1n" }],
     ],
     ["image", "", "(no output)"],
-    ["audio", "YXVkaW8=", "(see attached audio)"],
+    ["audio", "YXVkaW8=", "(audio omitted: provider does not support audio input)"],
   ] as const)(
     "replays %s tool bytes '%s' without spurious placeholders",
     (type, data, expected) => {

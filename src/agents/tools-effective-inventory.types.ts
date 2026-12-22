@@ -42,6 +42,7 @@ export type ResolveEffectiveToolInventoryParams = {
   githubPublicationAvailable?: boolean;
   sessionProjectMoveEligible?: boolean;
   modelHasVision?: boolean;
+  modelHasAudio?: boolean;
   requireExplicitMessageTarget?: boolean;
   disableMessageTool?: boolean;
 };

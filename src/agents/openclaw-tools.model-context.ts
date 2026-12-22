@@ -10,6 +10,7 @@ export type ModelAwareToolContext = {
   preparedModelRuntime?: PreparedModelRuntimeSnapshot;
   authProfileStore?: AuthProfileStore;
   modelHasVision?: boolean;
+  modelHasAudio?: boolean;
   modelProvider?: string;
   modelId?: string;
   modelAuthProfileId?: string;

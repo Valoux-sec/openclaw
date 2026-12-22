@@ -509,7 +509,7 @@ interface ToolResultEventBase<TName extends string, TDetails> {
   toolCallId: string;
   toolName: TName;
   input: Record<string, unknown>;
-  content: (TextContent | ImageContent)[];
+  content: AgentToolResult<unknown>["content"];
   details: TDetails;
   isError: boolean;
   terminate?: boolean;

@@ -3,6 +3,7 @@ import { basename, dirname } from "node:path";
 import { root } from "@openclaw/fs-safe";
 import { readFileWindowFully } from "@openclaw/fs-safe/advanced";
 import { classifyAttachmentBytes } from "@openclaw/media-core/attachment-classify";
+import { isNativeAudioMime, MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { FILE_TYPE_SNIFF_MAX_BYTES } from "@openclaw/media-core/mime";
 import { createWindowsTextFileDecoder } from "../../../infra/windows-encoding.js";
 import { openSkillReadRoot, type SkillReadPath } from "../../../skills/runtime/resource-root.js";
@@ -13,9 +14,10 @@ import { DEFAULT_MAX_LINES } from "./truncate.js";
 export type ReadFilePageParams = Pick<
   Parameters<typeof createReadTextCapture>[0],
   "offset" | "cursor" | "limit" | "maxChars"
-> & { skillRoot?: SkillReadPath; verifySource?: boolean };
+> & { modelHasAudio?: boolean; skillRoot?: SkillReadPath; verifySource?: boolean };
 export type ReadFilePage = {
   buffer: Buffer;
+  audioTooLarge?: boolean;
   text?: ReadTextCapture;
   version?: string;
   sha256?: string;
@@ -47,6 +49,24 @@ export async function captureReadFilePage(
     const attachment = mime ? undefined : await classifyAttachmentBytes({ buffer });
     if (mime || attachment?.class === "image") {
       return { buffer: await opened.handle.readFile() };
+    }
+    if (attachment?.class === "audio") {
+      if (!params.modelHasAudio || !isNativeAudioMime(attachment.mime)) {
+        return { buffer };
+      }
+      const { size } = await opened.handle.stat();
+      if (size > MAX_AUDIO_BYTES) {
+        return { buffer, audioTooLarge: true };
+      }
+      const audio = Buffer.allocUnsafe(size + 1);
+      buffer.copy(audio);
+      const end =
+        count +
+        (await readFileWindowFully(opened.handle, audio.subarray(count), count, { signal }));
+      if (end !== size) {
+        throw new Error("Audio file changed during read; retry the read.");
+      }
+      return { buffer: audio.subarray(0, end) };
     }
     if (attachment?.class === "document") {
       return { buffer };

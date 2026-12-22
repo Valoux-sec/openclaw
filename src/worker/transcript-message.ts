@@ -236,7 +236,11 @@ export function toWorkerTranscriptMessage(
         role: "toolResult",
         toolCallId: message.toolCallId,
         toolName: message.toolName,
-        content: message.content.map(projectWorkerTextOrImageContent),
+        content: message.content.map((part) =>
+          part.type === "audio"
+            ? { type: "text" as const, text: "[audio omitted from worker transcript]" }
+            : projectWorkerTextOrImageContent(part),
+        ),
         ...(message.details === undefined
           ? {}
           : { details: redactAgentDiagnosticPayload(message.details) }),

@@ -22,6 +22,7 @@ import {
   GOOGLE_VIDEO_SLOT_OMISSION,
   type GoogleVideoSlots,
 } from "./google-video-slots.js";
+import { projectToolAudio } from "./tool-result-audio.js";
 
 let packageVersionMemo: string | undefined;
 
@@ -113,7 +114,7 @@ function convertMessages<T extends GoogleApiType>(
   const steps: GoogleInteractionsStep[] = [];
   const messages: ProviderContext["messages"] = transformProviderMessages(context.messages, model);
 
-  for (const message of messages) {
+  for (const message of projectToolAudio(messages, model.input.includes("audio"))) {
     if (message.role === "user") {
       const sourceContent = message.content;
       const parts =
@@ -153,11 +154,13 @@ function convertMessages<T extends GoogleApiType>(
         type: "function_result",
         call_id: message.toolCallId,
         name: message.toolName || "tool",
-        result: message.content.map((item) =>
-          item.type === "image"
-            ? { type: "image", mime_type: item.mimeType, data: item.data }
-            : { type: "text", text: sanitizeSurrogates(item.text) || " " },
-        ),
+        result: message.content
+          .filter((item) => item.type !== "audio")
+          .map((item) =>
+            item.type === "image"
+              ? { type: "image", mime_type: item.mimeType, data: item.data }
+              : { type: "text", text: sanitizeSurrogates(item.text) || " " },
+          ),
         is_error: message.isError,
       });
       continue;

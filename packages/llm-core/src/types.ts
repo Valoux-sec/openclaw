@@ -408,11 +408,17 @@ export interface AssistantMessage {
   timestamp: number;
 }
 
+export interface AudioContent {
+  type: "audio";
+  data: string;
+  mimeType: string;
+}
+
 export interface ToolResultMessage<TDetails = unknown> {
   role: "toolResult";
   toolCallId: string;
   toolName: string;
-  content: (TextContent | ImageContent)[];
+  content: (TextContent | ImageContent | AudioContent)[];
   details?: TDetails;
   isError: boolean;
   timestamp: number;

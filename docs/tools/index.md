@@ -123,6 +123,13 @@ more pages. The file is temporary. Treat channel content in it as untrusted.
 `maxImages` limits the list (default 20). Codex sessions use Codex's own version, which accepts one
 local `path`.
 
+### Listen to a local audio file
+
+Ask the agent to read a WAV or MP3 file by path. With a compatible model and connection,
+`read` sends the recording itself to the model, so it can hear tone, music, and background
+sounds. If the model cannot receive audio or the file exceeds 16 MiB, `read` explains why it
+omitted the recording. It does not substitute a transcript.
+
 ## Large tool results
 
 Every tool result has a size limit before the model sees it. The limit depends on the model's

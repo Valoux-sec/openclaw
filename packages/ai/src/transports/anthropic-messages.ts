@@ -49,6 +49,7 @@ import {
   projectAnthropicTools,
   type AnthropicToolProjection,
 } from "../providers/anthropic-tool-projection.js";
+import { splitToolAudio } from "../providers/tool-result-audio.js";
 import {
   describeToolResultMediaPlaceholder,
   extractToolResultBlockText,
@@ -417,7 +418,7 @@ export async function buildAnthropicRequest(
             )
           : nextMsg.toolCallId;
         const { content, deferredImages } = await convertContentBlocks(
-          nextMsg.content,
+          splitToolAudio(nextMsg).content,
           model,
           imageBudget,
           profile,

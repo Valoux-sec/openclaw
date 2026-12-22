@@ -22,6 +22,7 @@ import { boundToolCallArgumentsForReplay } from "./tool-arguments-replay.js";
 import { OPENAI_RESPONSES_APIS } from "./transports/openai-responses-contracts.js";
 import type {
   Api,
+  AudioContent,
   AssistantHistoryMessage,
   ImageContent,
   Message,
@@ -112,11 +113,11 @@ export function projectLegacyRuntimeContextMessage(
   return projected;
 }
 
-function replaceImagesWithPlaceholder(
-  content: (TextContent | ImageContent)[],
+function replaceImagesWithPlaceholder<T extends TextContent | ImageContent | AudioContent>(
+  content: T[],
   placeholder: string,
-): (TextContent | ImageContent)[] {
-  const result: (TextContent | ImageContent)[] = [];
+): (T | TextContent)[] {
+  const result: (T | TextContent)[] = [];
 
   for (const block of content) {
     if (block.type !== "image") {
@@ -354,14 +355,22 @@ export function transformMessages<TApi extends Api>(
       });
     } else {
       if (!supportsImages && typeof message.content !== "string") {
-        const content = replaceImagesWithPlaceholder(
-          message.content,
-          message.role === "user"
-            ? NON_VISION_USER_IMAGE_PLACEHOLDER
-            : NON_VISION_TOOL_IMAGE_PLACEHOLDER,
-        );
-        if (!Object.isFrozen(message) || content !== message.content) {
-          message = { ...message, content };
+        if (message.role === "user") {
+          const content = replaceImagesWithPlaceholder(
+            message.content,
+            NON_VISION_USER_IMAGE_PLACEHOLDER,
+          );
+          if (!Object.isFrozen(message) || content !== message.content) {
+            message = { ...message, content };
+          }
+        } else {
+          const content = replaceImagesWithPlaceholder(
+            message.content,
+            NON_VISION_TOOL_IMAGE_PLACEHOLDER,
+          );
+          if (!Object.isFrozen(message) || content !== message.content) {
+            message = { ...message, content };
+          }
         }
       }
       if (message.role === "toolResult") {

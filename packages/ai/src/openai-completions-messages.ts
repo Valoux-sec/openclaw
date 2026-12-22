@@ -15,9 +15,9 @@ import { transformProviderMessages as transformMessages } from "./provider-trans
 import {
   NATIVE_HISTORICAL_TOOL_CALL,
   type ProviderContext,
-  type ProviderMessage,
   type ProviderModel,
 } from "./provider-types.js";
+import { projectToolAudio } from "./providers/tool-result-audio.js";
 import {
   describeToolResultMediaPlaceholder,
   extractToolResultText,
@@ -79,12 +79,15 @@ export function convertMessages(
     return id;
   };
 
-  const transformedMessages = transformMessages(
-    context.messages,
-    model,
-    options.strictMessageKeys ? undefined : normalizeToolCallId,
-    options.strictMessageKeys ? "recorded" : "adjacent",
-  ) as ProviderMessage[];
+  const transformedMessages = projectToolAudio(
+    transformMessages(
+      context.messages,
+      model,
+      options.strictMessageKeys ? undefined : normalizeToolCallId,
+      options.strictMessageKeys ? "recorded" : "adjacent",
+    ),
+    model.input.includes("audio"),
+  );
 
   let prompt: PreparedSystemPrompt | undefined;
   let systemMessage: { role: "developer" | "system"; content: string } | undefined;

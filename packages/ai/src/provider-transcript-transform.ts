@@ -69,6 +69,21 @@ export function projectProviderMessages(
   const supportsImages = model.input.includes("image");
   const supportsVideo = media?.video !== undefined && model.input.includes("video");
   return messages.map((message): Message => {
+    if (message.role === "toolResult") {
+      if (!message.content.some((block) => block.type === "audio")) {
+        return message;
+      }
+      return {
+        ...message,
+        content: message.content.map((block) => {
+          if (block.type !== "audio") {
+            return block;
+          }
+          const reason = supportsAudio ? invalidAudioReason(block) : AUDIO_OMISSION;
+          return reason ? { type: "text", text: reason } : block;
+        }),
+      };
+    }
     if (message.role !== "user" || !Array.isArray(message.content)) {
       return message as Message;
     }

@@ -30,9 +30,11 @@ import {
   PROVIDER_MODEL_INPUT,
   type ModelInputContent,
   type ProviderContext,
+  type ProviderMessage,
   type ProviderModel,
   type ProviderStreamOptions,
 } from "../provider-types.js";
+import { projectToolAudio } from "../providers/tool-result-audio.js";
 import {
   describeToolResultMediaPlaceholder,
   extractToolResultBlockText,
@@ -240,7 +242,7 @@ function appendResponsesUserContent(
       const format =
         block.mimeType === "audio/wav"
           ? "wav"
-          : block.mimeType === "audio/mpeg"
+          : block.mimeType === "audio/mpeg" || block.mimeType === "audio/mp3"
             ? "mp3"
             : undefined;
       if (!format || !block.data.trim()) {
@@ -257,7 +259,7 @@ function appendResponsesUserContent(
 export function buildResponsesInputMessage(
   role: "user" | "system" | "developer",
   content: ResponseInputMessageContentList,
-  source?: Extract<Context["messages"][number], { role: "user" }>,
+  source?: Extract<ProviderMessage, { role: "user" }>,
 ): ResponseInputItem.Message {
   const identity = source && Reflect.get(source, responsesInputSource);
   return {
@@ -281,7 +283,7 @@ export type ConvertResponsesMessagesOptions = {
   onItemRecovery?: () => void;
 };
 
-type ResponsesMessageSource = Context["messages"][number] | PreparedSystemPrompt;
+type ResponsesMessageSource = ProviderMessage | PreparedSystemPrompt;
 const messageProjections = new WeakMap<ResponsesMessageSource, Map<string, ResponseInput>>();
 
 function publishResponsesProjection(
@@ -423,7 +425,7 @@ function convertResponsesMessagesWithStyle(
     }
     messages.push(...input);
   }
-  const replayMessages = transformedMessages;
+  const replayMessages = projectToolAudio(transformedMessages, supportsAudio);
   let msgIndex = 0;
   let recoveryAnchor = replayPlan.anchor;
   let pastRecoveryBoundary = false;
@@ -432,10 +434,7 @@ function convertResponsesMessagesWithStyle(
     recoveryAnchor ? `call_${shortHash(`${recoveryAnchor}:${id}`)}` : id;
   const appendAssistant = createResponsesInputReplay(replayContext);
   const completed = options?.completedReplies;
-  const convertMessage = (
-    msg: Context["messages"][number],
-    messageIndex: number,
-  ): ResponseInput => {
+  const convertMessage = (msg: ProviderMessage, messageIndex: number): ResponseInput => {
     const replayItemIds = shouldReplayResponsesItemIds && !recoveryAnchor;
     const converted: ResponseInput = [];
     if (nativeOpenAI && isRuntimeContextMessage(msg)) {

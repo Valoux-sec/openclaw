@@ -23,6 +23,7 @@ type CoreToolPolicyOptions = Pick<
   | "modelId"
   | "modelContextWindowTokens"
   | "modelHasVision"
+  | "modelHasAudio"
 >;
 
 export function prepareCoreToolPolicy(
@@ -65,6 +66,7 @@ export function prepareCoreToolPolicy(
     imageSanitization: resolveImageSanitizationLimits(options.config),
     modelContextWindowTokens: options.modelContextWindowTokens,
     modelHasVision: options.modelHasVision,
+    modelHasAudio: options.modelHasAudio,
     ...(isAgentToolRepeatGuardEnabled(options.config, options.agentId)
       ? {}
       : { toolRepeatGuard: false as const }),

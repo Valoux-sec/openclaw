@@ -1,0 +1,117 @@
+import { mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
+import { FILE_TYPE_SNIFF_MAX_BYTES } from "@openclaw/media-core/mime";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSandboxedReadTool } from "./agent-tools.read.js";
+import { createCoreCodingTools } from "./core-coding-tools.js";
+import { prepareCoreToolPolicy } from "./prepared-tool-surface.js";
+import { createContainerWorkspaceSandboxFsBridge } from "./test-helpers/host-sandbox-fs-bridge.js";
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "read-audio-"));
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+function wav(size = 128) {
+  const data = Buffer.alloc(size);
+  data.write("RIFF");
+  data.writeUInt32LE(size - 8, 4);
+  data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20);
+  data.writeUInt16LE(1, 22);
+  data.writeUInt32LE(8000, 24);
+  data.writeUInt32LE(16000, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write("data", 36);
+  data.writeUInt32LE(size - 44, 40);
+  data[size - 1] = 42;
+  return data;
+}
+
+function read(path: string, modelHasAudio?: boolean) {
+  const tools = createCoreCodingTools({
+    ...prepareCoreToolPolicy({ modelHasAudio }),
+    codingRoot: root,
+    containmentRoot: root,
+    includeBaseCodingTools: true,
+    shellTools: "disabled",
+    execDefaults: {},
+    processDefaults: {},
+  });
+  const tool = tools.find((candidate) => candidate.name === "read")!;
+  expect(tool.description.includes("WAV/MP3")).toBe(modelHasAudio === true);
+  return tool.execute("read", { path });
+}
+
+it.each(["audio/wav", "audio/mpeg"])(
+  "attaches complete %s by bytes through read",
+  async (mimeType) => {
+    const frame = Buffer.alloc(417);
+    frame.writeUInt32BE(0xfffb9000);
+    const bytes =
+      mimeType === "audio/wav"
+        ? wav(FILE_TYPE_SNIFF_MAX_BYTES + 40)
+        : Buffer.concat([frame, frame]);
+    await writeFile(join(root, "clip.bin"), bytes);
+    const result = await read("clip.bin", true);
+    expect(result.content).toEqual([
+      { type: "text", text: `Read audio file [${mimeType}]` },
+      { type: "audio", mimeType, data: bytes.toString("base64") },
+    ]);
+  },
+);
+
+it.each([false, undefined])(
+  "omits binary data without affirmative model support (%s)",
+  async (support) => {
+    await writeFile(join(root, "clip.wav"), wav());
+    expect((await read("clip.wav", support)).content).toEqual([
+      { type: "text", text: expect.stringContaining("does not support audio input") },
+    ]);
+  },
+);
+
+it("omits oversized audio instead of attaching a prefix", async () => {
+  const path = join(root, "clip.wav");
+  await writeFile(path, wav());
+  await truncate(path, MAX_AUDIO_BYTES + 1);
+  expect((await read(path, true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("audio limit") },
+  ]);
+});
+
+it("does not promote text by file extension", async () => {
+  await writeFile(join(root, "clip.wav"), "not a recording");
+  expect((await read("clip.wav", true)).content).toEqual([
+    { type: "text", text: "not a recording" },
+  ]);
+});
+
+it("bounds sandbox WAV reads and forwards audio capability", async () => {
+  const bytes = wav();
+  await writeFile(join(root, "clip.wav"), bytes);
+  const bridge = createContainerWorkspaceSandboxFsBridge(root);
+  const readFile = vi.spyOn(bridge, "readFile");
+  const tool = createSandboxedReadTool({ root: "/workspace", bridge, modelHasAudio: true });
+  const result = await tool.execute("sandbox", { path: "/workspace/clip.wav" });
+  expect(readFile).toHaveBeenCalledWith(expect.objectContaining({ maxBytes: MAX_AUDIO_BYTES }));
+  expect(result.content[1]).toEqual({
+    type: "audio",
+    mimeType: "audio/wav",
+    data: bytes.toString("base64"),
+  });
+});
+
+it("omits unsupported audio instead of decoding it as text", async () => {
+  await writeFile(join(root, "other.flac"), Buffer.concat([Buffer.from("fLaC"), Buffer.alloc(96)]));
+  expect((await read("other.flac", true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
+  ]);
+});

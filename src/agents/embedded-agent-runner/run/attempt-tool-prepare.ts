@@ -41,6 +41,7 @@ import {
   isLocalModelLeanEnabled,
   resolveLocalModelLeanPreserveToolNames,
 } from "../../local-model-lean.js";
+import { resolveAttemptProviderInput } from "../../model-input.js";
 import { supportsModelTools } from "../../model-tool-support.js";
 import { resolveNativeWebSearchRoute } from "../../native-web-search.js";
 import { getPreparedModelRuntimePolicyConfigReader } from "../../prepared-model-runtime-auth.js";
@@ -282,6 +283,13 @@ export async function prepareEmbeddedAttemptToolBase(params: {
         });
   const toolConfig = toolSearchRuntimeConfig && captureRuntimeConfig(toolSearchRuntimeConfig);
   const runSessionKey = attempt.sessionKey?.trim() || attempt.sessionId;
+  const runtime = attempt.preparedModelRuntime;
+  const modelHasAudio =
+    resolveAttemptProviderInput(
+      attempt.model,
+      attempt.config,
+      runtime?.capturedModelCatalog?.admitted ?? runtime?.modelCatalog,
+    )?.includes("audio") ?? false;
   const buildConversationContext = () => ({
     ...toolRunContext,
     requireExplicitMessageTarget,
@@ -301,6 +309,7 @@ export async function prepareEmbeddedAttemptToolBase(params: {
     modelParams: attempt.model.params,
     modelContextWindowTokens: attempt.contextTokenBudget ?? attempt.model.contextWindow,
     modelHasVision: attempt.model.input?.includes("image") ?? false,
+    modelHasAudio,
     workspaceDir: params.setup.effectiveWorkspace,
     cwd: params.setup.effectiveCwd,
     spawnWorkspaceDir,
