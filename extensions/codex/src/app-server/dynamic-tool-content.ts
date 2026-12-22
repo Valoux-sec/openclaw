@@ -3,7 +3,6 @@ import path from "node:path";
 import type { AgentToolResult } from "openclaw/plugin-sdk/agent-core";
 import { isToolResultError } from "openclaw/plugin-sdk/agent-harness-runtime";
 import { sanitizeInlineImageDataUrl } from "openclaw/plugin-sdk/inline-image-data-url-runtime";
-import type { ImageContent, TextContent } from "openclaw/plugin-sdk/llm";
 import { asOptionalRecord, readStringField } from "openclaw/plugin-sdk/string-coerce-runtime";
 import {
   DEFAULT_MAX_LIVE_TOOL_RESULT_CHARS,
@@ -119,16 +118,19 @@ function enforceWholeSkillResult(
 }
 
 export function convertToolContents(
-  content: Array<TextContent | ImageContent>,
+  content: AgentToolResult<unknown>["content"],
 ): CodexDynamicToolCallOutputContentItem[] {
   return content.map(convertToolContent);
 }
 
 function convertToolContent(
-  content: TextContent | ImageContent,
+  content: AgentToolResult<unknown>["content"][number],
 ): CodexDynamicToolCallOutputContentItem {
   if (content.type === "text") {
     return { type: "inputText", text: content.text };
+  }
+  if (content.type === "audio") {
+    return { type: "inputText", text: "[Audio omitted: this tool bridge does not support audio.]" };
   }
   const imageUrl = sanitizeInlineImageDataUrl(`data:${content.mimeType};base64,${content.data}`);
   return imageUrl

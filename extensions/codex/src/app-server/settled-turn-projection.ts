@@ -203,7 +203,9 @@ class HistoryProjection {
         throw new CodexHistoryRejection("invalid_content");
       }
       let text: string | undefined;
-      if (value.type === "image") {
+      if (value.type === "audio") {
+        text = "[Audio tool result omitted]";
+      } else if (value.type === "image") {
         const mimeType = normalizeOptionalString(value.mimeType) ?? "unknown type";
         text = `[Image tool result: ${mimeType}]`;
       } else {

@@ -69,7 +69,7 @@ export function projectProviderMessages(
   const supportsImages = model.input.includes("image");
   const supportsVideo = media?.video !== undefined && model.input.includes("video");
   return messages.map((message): Message => {
-    if (message.role === "toolResult") {
+    if (message.role === "toolResult" && Array.isArray(message.content)) {
       if (!message.content.some((block) => block.type === "audio")) {
         return message;
       }
