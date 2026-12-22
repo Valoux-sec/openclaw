@@ -1,4 +1,5 @@
 import type { AiTransportHost } from "./host.js";
+import { hasMediaPayload } from "./media-payload.js";
 import { transportMedia } from "./provider-types.js";
 import type {
   Api,
@@ -52,7 +53,7 @@ export function supportsResponsesAudioInput(
 }
 
 export function invalidAudioReason(block: AudioContent): string | undefined {
-  return block.data.trim() &&
+  return hasMediaPayload(block) &&
     (block.mimeType === "audio/wav" ||
       block.mimeType === "audio/mpeg" ||
       block.mimeType === "audio/mp3")

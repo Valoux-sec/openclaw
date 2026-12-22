@@ -40,3 +40,22 @@ it("omits tool audio on a model switch without rewriting the recorded result", (
   expect(projectProviderMessages([result], model)[0]?.content).toEqual(result.content);
   expect(result.content[1]?.type).toBe("audio");
 });
+
+it("omits replayed audio whose payload has been removed", () => {
+  const result: ToolResultMessage = {
+    role: "toolResult",
+    toolName: "read",
+    toolCallId: "a",
+    isError: false,
+    timestamp: 1,
+    content: [{ type: "audio", mimeType: "audio/wav", data: "YXVkaW8=" }],
+  };
+  const [clip] = result.content;
+  if (!clip) {
+    throw new Error("Missing audio fixture");
+  }
+  Reflect.deleteProperty(clip, "data");
+  expect(projectProviderMessages([result], model)[0]?.content).toEqual([
+    { type: "text", text: expect.stringContaining("audio omitted") },
+  ]);
+});

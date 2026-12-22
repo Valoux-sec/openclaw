@@ -105,14 +105,17 @@ describe("Bedrock tool-result replay", () => {
     expect(input.messages).toMatchObject([{ content: [{ text: "Safe visible response" }] }]);
   });
 
-  it("replays unsupported audio attachments as their canonical text placeholder", async () => {
+  it.each([false, true])("explains unsupported audio on replay (mixed: %s)", async (mixed) => {
     const input = await captureCommandInput(bedrockModel({ input: ["text", "image"] }), {
       messages: [
         {
           role: "toolResult",
           toolCallId: "call_audio",
           toolName: "listen",
-          content: [{ type: "audio", mimeType: "audio/wav", data: "YXVkaW8=" }],
+          content: [
+            ...(mixed ? [{ type: "text", text: "Read audio file" }] : []),
+            { type: "audio", mimeType: "audio/wav", data: "YXVkaW8=" },
+          ],
           isError: false,
         },
       ],
@@ -127,7 +130,10 @@ describe("Bedrock tool-result replay", () => {
         {
           toolResult: {
             toolUseId: "call_audio",
-            content: [{ text: "(see attached audio)" }],
+            content: [
+              ...(mixed ? [{ text: "Read audio file" }] : []),
+              { text: "(audio omitted: provider does not support audio input)" },
+            ],
           },
         },
       ],

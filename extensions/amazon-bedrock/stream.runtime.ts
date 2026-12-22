@@ -715,6 +715,10 @@ function convertTextImageContent(
       content.push({ text: sanitizeSurrogates(block.text) });
       continue;
     }
+    if (block.type === "audio") {
+      content.push({ text: "(audio omitted: provider does not support audio input)" });
+      continue;
+    }
     if (
       block.type === "image" &&
       (!skipEmptyImages || describeToolResultMediaPlaceholder([block]))
