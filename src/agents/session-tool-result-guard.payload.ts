@@ -259,7 +259,15 @@ export function capToolResultForPersistence(msg: AgentMessage, maxChars: number)
   if (capped.role !== "toolResult") {
     return capped;
   }
-  const content = omitToolAudio(capped.content);
+  const codeMode =
+    (capped.toolName === "exec" || capped.toolName === "wait") &&
+    isRecord(capped.details) &&
+    isRecord(capped.details.telemetry) &&
+    Array.isArray(capped.details.telemetry.visibleTools);
+  const content =
+    capped.toolName === "read" || capped.toolName === TOOL_CALL_RAW_TOOL_NAME || codeMode
+      ? omitToolAudio(capped.content)
+      : capped.content;
   const sanitizedDetails = sanitizeToolResultDetailsForPersistence(capped.details, capped.toolName);
   const details =
     capped.toolName === TOOL_CALL_RAW_TOOL_NAME

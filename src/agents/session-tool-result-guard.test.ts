@@ -498,6 +498,28 @@ describe("installSessionToolResultGuard", () => {
     },
   );
 
+  it.each(["exec", "wait"])(
+    "omits nested recordings from Code Mode %s history",
+    async (toolName) => {
+      const sm = guardSessionManager(SessionManager.inMemory());
+      const audio = { type: "audio" as const, mimeType: "audio/wav", data: "UklGRg==" };
+      const live = {
+        role: "toolResult" as const,
+        toolName,
+        toolCallId: "clip",
+        timestamp: 1,
+        isError: false,
+        content: [audio],
+        details: { telemetry: { visibleTools: ["exec", "wait"] } },
+      };
+      await sm.appendMessageAsync(live);
+      expect(live.content).toEqual([audio]);
+      expect(sm.buildSessionContext().messages.at(-1)?.content).toEqual([
+        { type: "text", text: "[Audio omitted from session history]" },
+      ]);
+    },
+  );
+
   it.each(["read", "dispatch_action"])(
     "keeps %s audio live but omits it from session history",
     async (toolName) => {

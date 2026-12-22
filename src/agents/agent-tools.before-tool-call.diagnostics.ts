@@ -129,7 +129,14 @@ export function prepareToolTerminalPresentation({
     const formatterParams = observer ? structuredClone(toolParams) : toolParams;
     project = (result) => {
       try {
-        const text = formatter(formatterParams, result)?.text.trim();
+        const text = formatter(formatterParams, {
+          ...result,
+          content: result.content.map((block) =>
+            block.type === "audio"
+              ? { type: "text" as const, text: "[Audio omitted from terminal presentation.]" }
+              : block,
+          ),
+        })?.text.trim();
         return text ? truncateUtf16Safe(text, MAX_TERMINAL_PRESENTATION_CHARS) : undefined;
       } catch (err) {
         log.warn(
