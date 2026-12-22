@@ -19,6 +19,7 @@ import {
   publishModelCatalogResult,
   type ModelCatalogReadScope,
 } from "../lib/model-catalog-cache.ts";
+import { clearReadyVoice, receiveReadyVoiceEvent } from "../lib/ready-voice.ts";
 import {
   resolveUiConversationIdentity,
   type UiSessionDefaultsHost,
@@ -160,6 +161,7 @@ export function createGatewayMetadataObserver(
       ) {
         invalidateUserPreferences(previous.client);
         clearCronInventory(previous.client);
+        clearReadyVoice(previous.client);
         invalidateModelAuthStatusRequests(previous.client);
         clearModelCatalogCache(previous.client);
         invalidateChatMetadataStore(previous.client);
@@ -188,6 +190,7 @@ export function createGatewayMetadataObserver(
     ): GatewayEventFrame | undefined {
       if (host.client) {
         receiveCronInventoryEvent(host.client, event);
+        receiveReadyVoiceEvent(host.client, event);
       }
       if (event.event !== "models.snapshot") {
         return event;
