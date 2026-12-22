@@ -17,6 +17,53 @@ export function replaceGooglePartWithText(part: Record<string, unknown>, text: s
   part.text = text;
 }
 
+export function captureGoogleAudioSlots(
+  request: GoogleGenerateContentRequest,
+  historicalAudio: WeakSet<object>,
+  toolAudio: WeakSet<object>,
+) {
+  const slots: {
+    turnIndex: number;
+    partIndex: number;
+    data: string;
+    mimeType: string;
+    owner: WeakSet<object>;
+  }[] = [];
+  for (const [turnIndex, turn] of request.contents.entries()) {
+    if (turn.role !== "user" || !Array.isArray(turn.parts)) {
+      continue;
+    }
+    for (const [partIndex, part] of turn.parts.entries()) {
+      if (!isRecord(part) || !isRecord(part.inlineData)) {
+        continue;
+      }
+      const { data, mimeType } = part.inlineData;
+      if (typeof data !== "string" || typeof mimeType !== "string") {
+        continue;
+      }
+      const owner = toolAudio.has(part) ? toolAudio : historicalAudio;
+      if (owner.delete(part)) {
+        slots.push({ turnIndex, partIndex, data, mimeType, owner });
+      }
+    }
+  }
+  return (replacement: GoogleGenerateContentRequest) => {
+    for (const { turnIndex, partIndex, data, mimeType, owner } of slots) {
+      const turn = replacement.contents?.[turnIndex];
+      const part =
+        turn?.role === "user" && Array.isArray(turn.parts) ? turn.parts[partIndex] : undefined;
+      if (
+        isRecord(part) &&
+        isRecord(part.inlineData) &&
+        part.inlineData.mimeType === mimeType &&
+        part.inlineData.data === data
+      ) {
+        owner.add(part);
+      }
+    }
+  };
+}
+
 export function serializeGoogleRequest(
   request: GoogleGenerateContentRequest,
   videoSlots: Record<string, unknown>[],

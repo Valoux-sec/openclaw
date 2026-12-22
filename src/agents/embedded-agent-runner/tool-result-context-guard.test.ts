@@ -219,6 +219,36 @@ describe("installToolResultContextGuard", () => {
     expect(estimateMessageCharsCached(omitted, new WeakMap())).toBeLessThanOrEqual(1_024);
   });
 
+  it("keeps a fitting image when a recording in the same result exceeds the budget", async () => {
+    const image = {
+      type: "image" as const,
+      mimeType: "image/png",
+      data: renderSolidColorPngBase64({ r: 60, g: 80, b: 90 }),
+    };
+    const audio = {
+      type: "audio" as const,
+      mimeType: "audio/wav",
+      data: Buffer.alloc(8_000_000).toString("base64"),
+    };
+    const source = castAgentMessage({
+      ...makeReadToolResult("mixed", ""),
+      content: [textBlock("Media"), image, audio],
+    });
+    const budget = 24_000;
+    const single = (block: typeof image | typeof audio) =>
+      estimateMessageCharsCached(
+        castAgentMessage({ ...makeReadToolResult("single", ""), content: [block] }),
+        new WeakMap(),
+      );
+    expect(single(image)).toBeLessThan(budget);
+    expect(single(audio)).toBeGreaterThan(budget);
+    const [result] = await project([source], budget);
+    const bounded = expectDefined(result, "mixed result");
+    expect(bounded.role === "toolResult" && bounded.content.includes(image)).toBe(true);
+    expect(getAllToolResultText(bounded)).toContain("Audio omitted from context");
+    expect(estimateMessageCharsCached(bounded, new WeakMap())).toBeLessThanOrEqual(budget);
+  });
+
   it("omits oversized metadata within the cap", async () => {
     const metadata = { type: "custom", value: "m".repeat(8_192) };
     const hint = textBlock("Inspect src/fixture.ts before retrying.");

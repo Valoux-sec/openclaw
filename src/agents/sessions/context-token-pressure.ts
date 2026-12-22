@@ -17,6 +17,7 @@ import {
   isDeeplyFrozenPlainData,
   memoizeFrozenPlainDataProjection,
 } from "../../shared/immutable-data.js";
+import { estimateAudioSeconds } from "./audio-duration.js";
 
 export const SAFETY_MARGIN = 1.2;
 
@@ -121,10 +122,9 @@ export function readPreparedTextPressure(block: object, text: string): number | 
 }
 
 export function estimateAudioTokenPressure(block: Record<string, unknown>): number {
-  const bytesPerSecond = block.mimeType === "audio/wav" ? 16_000 : 4_000;
-  const tokensPerSecond = 32;
-  const bytes = typeof block.data === "string" ? estimateBase64DecodedBytes(block.data) : 0;
-  return CONTENT_BLOCK_OVERHEAD_TOKENS + Math.ceil((bytes * tokensPerSecond) / bytesPerSecond);
+  const data = typeof block.data === "string" ? block.data : "";
+  const seconds = estimateAudioSeconds(data, block.mimeType, estimateBase64DecodedBytes(data));
+  return CONTENT_BLOCK_OVERHEAD_TOKENS + Math.ceil(seconds * 32);
 }
 
 function estimateContentBlockTokenPressure(

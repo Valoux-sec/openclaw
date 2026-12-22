@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { estimateBase64DecodedBytes } from "@openclaw/media-core/base64";
+import { MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { asOptionalRecord, isRecord } from "@openclaw/normalization-core/record-coerce";
 import { readStringValue } from "@openclaw/normalization-core/string-coerce";
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
@@ -210,6 +212,7 @@ export class ToolSearchRuntime {
   private readonly terminalTargetBatchByParent = new Map<string, boolean>();
   private readonly recalledMemory = new Set<string>();
   private readonly networkInvocations = new Map<string, { active: number; observed: boolean }>();
+  private valueDeliveryAudioBytes = 0;
   private readonly valueDeliveryMedia: {
     sequence: number;
     media: AgentToolResult<unknown>["content"];
@@ -449,6 +452,7 @@ export class ToolSearchRuntime {
       delivery.bindFrame?.(toolCallId, delivery.media);
     }
     this.valueDeliveryMedia.length = 0;
+    this.valueDeliveryAudioBytes = 0;
     return media;
   }
 
@@ -757,6 +761,18 @@ export class ToolSearchRuntime {
       if (delivery === "value") {
         let media: AgentToolResult<unknown>["content"] | undefined;
         for (const block of acceptedResult.content) {
+          if (block.type === "audio") {
+            const bytes =
+              typeof block.data === "string" ? estimateBase64DecodedBytes(block.data) : 0;
+            if (!bytes || this.valueDeliveryAudioBytes + bytes > MAX_AUDIO_BYTES) {
+              (media ??= []).push({
+                type: "text",
+                text: `[Audio omitted from ${entry.name} call ${sequence}; read a shorter clip separately.]`,
+              });
+              continue;
+            }
+            this.valueDeliveryAudioBytes += bytes;
+          }
           if (block.type === "image" || block.type === "audio") {
             (media ??= []).push(block);
           }

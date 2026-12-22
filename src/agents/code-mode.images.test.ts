@@ -484,3 +484,26 @@ it("keeps recordings in invocation order when concurrent calls finish in reverse
     gate.resolve();
   }
 });
+
+it("bounds total recording bytes per Code Mode delivery and resets after yield", async () => {
+  const clip = {
+    type: "audio" as const,
+    mimeType: "audio/wav",
+    data: Buffer.alloc(9 * 1024 * 1024).toString("base64"),
+  };
+  const tool = pluginToolWithExecute("recording", "Read audio", async () => ({
+    content: [clip],
+    details: { format: "wav" },
+  }));
+  const h = createCatalogCodeModeHarness([tool]);
+  refs.push(h.catalogRef);
+  const result = await h.execute(
+    "await recording({}); await recording({}); await yield_control(); await recording({});",
+  );
+  expect(result.content.filter((b) => b.type === "audio")).toHaveLength(1);
+  expect(result.content.some((b) => b.type === "text" && b.text.includes("Audio omitted"))).toBe(
+    true,
+  );
+  const done = await h.tools[1]!.execute("resume", { runId: resultDetails(result).runId });
+  expect(done.content.filter((b) => b.type === "audio")).toHaveLength(1);
+});

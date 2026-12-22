@@ -100,40 +100,50 @@ function truncateToolResultToChars(
     };
 
     const maxRetainedImages = Math.min(imageCount, Math.floor(maxChars / TOOL_IMAGE_CHARS));
-    for (let retainedImages = maxRetainedImages; retainedImages >= 0; retainedImages -= 1) {
-      let seenImages = 0;
-      const retainedContent = content.filter(
-        (block) => !isImage(block) || ++seenImages <= retainedImages,
-      );
-      const { message, compactedText, boundedContent } = projectContent(
-        retainedContent,
-        retainedImages < imageCount
-          ? formatImageOmissionNotice(imageCount, retainedImages)
-          : undefined,
-      );
-      if (
-        !compactedText &&
-        retainedContent.some((block, index) => {
-          const projectedBlock = boundedContent[index];
-          return isText(block) && block.text && (!isText(projectedBlock) || !projectedBlock.text);
-        })
-      ) {
-        continue;
+    const fitMedia = (candidates: unknown[], audioNotice?: string) => {
+      for (let retainedImages = maxRetainedImages; retainedImages >= 0; retainedImages -= 1) {
+        let seenImages = 0;
+        const retainedContent = candidates.filter(
+          (block) => !isImage(block) || ++seenImages <= retainedImages,
+        );
+        const { message, compactedText, boundedContent } = projectContent(
+          retainedContent,
+          [
+            audioNotice,
+            retainedImages < imageCount
+              ? formatImageOmissionNotice(imageCount, retainedImages)
+              : undefined,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        );
+        if (
+          !compactedText &&
+          retainedContent.some((block, index) => {
+            const projectedBlock = boundedContent[index];
+            return isText(block) && block.text && (!isText(projectedBlock) || !projectedBlock.text);
+          })
+        ) {
+          continue;
+        }
+        if (estimateMessageCharsCached(message, cache) <= maxChars) {
+          return message;
+        }
       }
-      if (estimateMessageCharsCached(message, cache) <= maxChars) {
-        return message;
-      }
+      return undefined;
+    };
+    const fitted = fitMedia(content);
+    if (fitted) {
+      return fitted;
     }
     if (content.some((block) => isRecord(block) && block.type === "audio")) {
-      return projectContent(
-        content.filter(isText),
-        [
-          "[Audio omitted from context; read a shorter clip.]",
-          imageCount > 0 ? formatImageOmissionNotice(imageCount, 0) : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      ).message;
+      const notice = "[Audio omitted from context; read a shorter clip.]";
+      return (
+        fitMedia(
+          content.filter((block) => isText(block) || isImage(block)),
+          notice,
+        ) ?? projectContent(content.filter(isText), notice).message
+      );
     }
     const omittedChars = estimateMessageChars(
       msg,

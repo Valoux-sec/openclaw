@@ -71,6 +71,7 @@ import {
 } from "./transport-continuation.js";
 import {
   assertGoogleRequestSize,
+  captureGoogleAudioSlots,
   replaceGooglePartWithText,
   serializeGoogleRequest,
 } from "./transport-request-body.js";
@@ -587,8 +588,13 @@ function createGoogleTransportStreamFn(kind: CanonicalGoogleTransportApi): Strea
               }
             : undefined,
         );
+        const restoreAudio =
+          options?.onPayload && historicalAudio && toolAudio
+            ? captureGoogleAudioSlots(params, historicalAudio, toolAudio)
+            : undefined;
         const nextParams = await applyProviderPayloadHook(options, params, canonicalModel);
         params = nextParams as GoogleGenerateContentRequest;
+        restoreAudio?.(params);
         const trustedVideoSlots: Record<string, unknown>[] = [];
         materializeGoogleVideoSlots(
           params,

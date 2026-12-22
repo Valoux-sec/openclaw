@@ -879,18 +879,23 @@ describe("google transport stream", () => {
     },
   );
 
-  it.each([15_000_000, 10_000_000])(
-    "trims history before omitting only unfit Google tool audio (%i bytes)",
-    async (size) => {
+  it.each([
+    [15_000_000, "original"],
+    [10_000_000, "original"],
+    [15_000_000, "clone"],
+    [15_000_000, "swap"],
+  ] as const)(
+    "trims history before omitting only unfit Google tool audio (%i bytes, hook: %s)",
+    async (size, hook) => {
       mockGoogleTextResponse();
       const audio = (bytes: number) => ({
         type: "audio" as const,
         mimeType: "audio/wav",
         data: Buffer.alloc(bytes, 1).toString("base64"),
       });
-      const human = audio(6);
+      const human = audio(hook === "swap" ? size : 6);
       const small = audio(9);
-      const recording = audio(size);
+      const recording = audio(hook === "swap" ? 6 : size);
       const messages: ProviderContext["messages"] = [
         { role: "user", timestamp: 0, content: [audio(5_000_000)] },
         { role: "user", timestamp: 1, content: [human] },
@@ -920,10 +925,34 @@ describe("google transport stream", () => {
           baseUrl: "https://fixture.invalid/v1/native/google-gemini/v1beta",
         }),
         options: withProviderContextHandoff(
-          { apiKey: "fixture", [PROVIDER_MODEL_INPUT]: ["text", "audio"] },
+          {
+            apiKey: "fixture",
+            ...(hook !== "original"
+              ? {
+                  onPayload: (payload: unknown) => {
+                    const copy = structuredClone(payload) as { contents: GoogleTestContentTurn[] };
+                    if (hook === "swap") {
+                      const current = copy.contents[1]?.parts;
+                      const tools = copy.contents.at(-1)?.parts;
+                      if (!current?.[0] || !tools?.[2]) {
+                        throw new Error("Missing human or tool audio fixture");
+                      }
+                      [current[0], tools[2]] = [tools[2], current[0]];
+                    }
+                    return copy;
+                  },
+                }
+              : {}),
+            [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+          },
           async () => ({ messages }),
         ),
       });
+      if (hook === "swap") {
+        expect(result.errorMessage).toContain("Send fewer or shorter recordings");
+        expect(guardedFetchMock).not.toHaveBeenCalled();
+        return;
+      }
       expect(result.errorMessage).toBeUndefined();
       const call = requireMockCall(guardedFetchMock, 0, "guarded fetch");
       const wire = await new Request(

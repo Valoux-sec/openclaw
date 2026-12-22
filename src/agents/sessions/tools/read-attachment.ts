@@ -19,8 +19,20 @@ function id3TagLength(buffer: Buffer): number | undefined {
   return 10 + size;
 }
 
+function hasTextHeader(buffer: Buffer): boolean {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, 4096), {
+      stream: true,
+    });
+    return !/(?![\t\r\n])\p{Cc}/u.test(text);
+  } catch {
+    return false;
+  }
+}
+
 export async function classifyReadAttachment(buffer: Buffer) {
-  return id3TagLength(buffer) === undefined ? undefined : classifyAttachmentBytes({ buffer });
+  const attachment = await classifyAttachmentBytes({ buffer });
+  return attachment.class === "audio" && hasTextHeader(buffer) ? undefined : attachment;
 }
 
 export async function isMp3(buffer: Buffer): Promise<boolean> {

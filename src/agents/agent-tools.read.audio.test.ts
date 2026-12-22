@@ -174,6 +174,37 @@ it("keeps large sandbox logs readable in pages", async () => {
   });
 });
 
+it.each(["caffeine helps.", "fLaC is a codec.", "OggS is a page marker."])(
+  "reads audio signature prose as text: %s",
+  async (text) => {
+    await writeFile(join(root, "notes"), text);
+    expect((await read("notes", true)).content).toEqual([{ type: "text", text }]);
+  },
+);
+
+it("omits binary CAF rather than reading it as prose", async () => {
+  await writeFile(join(root, "clip"), Buffer.from("caff\x00\x01\x00\x00desc"));
+  expect((await read("clip", true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
+  ]);
+});
+
+it("reports missing model support for MP3 with an ID3 tag beyond the sniff window", async () => {
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000);
+  const tag = Buffer.alloc(10 + 2 ** 20);
+  tag.set([73, 68, 51, 4, 0, 0, 0, 64, 0, 0]);
+  expect(tag.length).toBeGreaterThan(FILE_TYPE_SNIFF_MAX_BYTES);
+  await writeFile(join(root, "large-tag.mp3"), Buffer.concat([tag, frame, frame]));
+  expect((await read("large-tag.mp3", false)).content).toEqual([
+    { type: "text", text: expect.stringContaining("does not support audio input") },
+  ]);
+  expect((await read("large-tag.mp3", true)).content[1]).toMatchObject({
+    type: "audio",
+    mimeType: "audio/mpeg",
+  });
+});
+
 it.each([true, false])("reads ID3 prose as text with audio support %s", async (support) => {
   const text = "ID3 tags describe a recording.";
   await writeFile(join(root, "notes"), text);

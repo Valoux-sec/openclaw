@@ -607,6 +607,7 @@ function createReadToolDefinitionInternal(
               if (
                 !isNativeAudioMime(mime) ||
                 (mime === "audio/mpeg" &&
+                  modelHasAudio &&
                   !audioTooLarge &&
                   buffer.length <= MAX_AUDIO_BYTES &&
                   !(await isMp3(buffer)))
