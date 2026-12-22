@@ -879,6 +879,77 @@ describe("google transport stream", () => {
     },
   );
 
+  it.each([15_000_000, 10_000_000])(
+    "trims history before omitting only unfit Google tool audio (%i bytes)",
+    async (size) => {
+      mockGoogleTextResponse();
+      const audio = (bytes: number) => ({
+        type: "audio" as const,
+        mimeType: "audio/wav",
+        data: Buffer.alloc(bytes, 1).toString("base64"),
+      });
+      const human = audio(6);
+      const small = audio(9);
+      const recording = audio(size);
+      const messages: ProviderContext["messages"] = [
+        { role: "user", timestamp: 0, content: [audio(5_000_000)] },
+        { role: "user", timestamp: 1, content: [human] },
+        {
+          role: "assistant",
+          provider: "google",
+          model: "fixture",
+          api: "google-generative-ai",
+          timestamp: 2,
+          stopReason: "toolUse",
+          usage: createZeroUsageFixture(),
+          content: [{ type: "toolCall", id: "tool_1", name: "lookup", arguments: {} }],
+        },
+        {
+          role: "toolResult",
+          toolCallId: "tool_1",
+          toolName: "lookup",
+          timestamp: 3,
+          isError: false,
+          content: [{ type: "text", text: "ok" }, small, recording],
+        },
+      ];
+      const result = await runGeminiStreamResult({
+        model: buildGeminiModel({
+          provider: "clawrouter",
+          id: "fixture",
+          baseUrl: "https://fixture.invalid/v1/native/google-gemini/v1beta",
+        }),
+        options: withProviderContextHandoff(
+          { apiKey: "fixture", [PROVIDER_MODEL_INPUT]: ["text", "audio"] },
+          async () => ({ messages }),
+        ),
+      });
+      expect(result.errorMessage).toBeUndefined();
+      const call = requireMockCall(guardedFetchMock, 0, "guarded fetch");
+      const wire = await new Request(
+        String(call[0]),
+        requireRequestInit(call, "guarded fetch"),
+      ).text();
+      expect(Buffer.byteLength(wire)).toBeLessThan(20_000_000);
+      const body: { contents: GoogleTestContentTurn[] } = JSON.parse(wire);
+      expect(body.contents[0]?.parts).toEqual([
+        { text: "(audio omitted: recording history limit reached)" },
+      ]);
+      expect(body.contents[1]?.parts).toEqual([
+        { inlineData: { mimeType: human.mimeType, data: human.data } },
+      ]);
+      expect(body.contents.at(-1)?.parts).toEqual([
+        { text: "Audio from tool result #1 (lookup):" },
+        { inlineData: { mimeType: small.mimeType, data: small.data } },
+        size === 15_000_000
+          ? {
+              text: "(tool audio omitted: Google request size limit reached; request a shorter recording)",
+            }
+          : { inlineData: { mimeType: recording.mimeType, data: recording.data } },
+      ]);
+    },
+  );
+
   it.each(["history", "consecutive", "batch", "tool continuation"] as const)(
     "budgets encoded audio without splitting the current Google turn (%s)",
     async (scenario) => {

@@ -451,3 +451,36 @@ it("delivers only middleware-accepted images and does not revive a scrubbed comp
     invalidateComputerFrameIfMissing({ contextEpoch: fixture.contextEpoch, messages: [delivered] }),
   ).toBe(true);
 });
+
+it("keeps recordings in invocation order when concurrent calls finish in reverse", async () => {
+  const gate = createTestCheckpoint();
+  const recording = (name: string, data: string) =>
+    pluginToolWithExecute(name, name, async () => {
+      if (name === "first_clip") {
+        await gate.promise;
+      }
+      return { content: [{ type: "audio", mimeType: "audio/wav", data }], details: { name } };
+    });
+  const release = pluginToolWithExecute("release_clip", "release", async () => {
+    gate.resolve();
+    return { content: [], details: {} };
+  });
+  const h = createCatalogCodeModeHarness([
+    recording("first_clip", "YQ=="),
+    recording("second_clip", "Yg=="),
+    release,
+  ]);
+  refs.push(h.catalogRef);
+  try {
+    const result = await h.execute(
+      "const first = first_clip({}); const second = await second_clip({}); await release_clip({}); return [await first,second];",
+    );
+    expect(resultDetails(result).value).toEqual([{ name: "first_clip" }, { name: "second_clip" }]);
+    expect(result.content.filter((b) => b.type === "audio").map((b) => b.data)).toEqual([
+      "YQ==",
+      "Yg==",
+    ]);
+  } finally {
+    gate.resolve();
+  }
+});

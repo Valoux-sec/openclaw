@@ -29,13 +29,23 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
     },
   });
   const audio = { type: "audio" as const, data: "YWJjZA==", mimeType: "audio/wav" };
+  const dispatched = { content: [audio], details: { source: "read" } };
+  const observed = {
+    content: [{ type: "audio", mimeType: "audio/wav", bytes: 4, omitted: true }],
+    details: dispatched.details,
+  };
   const result = {
     content: [
       { type: "text" as const, text: output },
       { type: "image" as const, data: "aGVsbG8=", mimeType: "image/png" },
       audio,
     ],
-    details: { status: "completed", aggregated: output, credentials: { apiKey: secret } },
+    details: {
+      status: "completed",
+      result: dispatched,
+      aggregated: output,
+      credentials: { apiKey: secret },
+    },
   };
   const callId = "call-1";
   const expectedResult = {
@@ -44,11 +54,16 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
       { type: "image", mimeType: "image/png", bytes: 5, omitted: true },
       { type: "audio", mimeType: "audio/wav", bytes: 4, omitted: true },
     ],
-    details: { status: "completed", aggregated: output, credentials: { apiKey: secret } },
+    details: {
+      status: "completed",
+      result: observed,
+      aggregated: output,
+      credentials: { apiKey: secret },
+    },
   };
   const expectedTrajectoryResult = {
     ...expectedResult,
-    details: { status: "completed", credentials: { apiKey: secret } },
+    details: { status: "completed", result: observed, credentials: { apiKey: secret } },
   };
   try {
     await subscription.runToolLifecycle({
@@ -71,6 +86,9 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
         terminalResult = terminal.readSanitizedResult();
       },
     });
+    expect(result.details.result.content).toEqual([
+      { type: "audio", data: "YWJjZA==", mimeType: "audio/wav" },
+    ]);
     expect(trajectoryResults).toEqual([expectedTrajectoryResult]);
     expect(deliveryResults).toEqual([expectedResult]);
     expect(terminalResult).toEqual(expectedResult);
@@ -89,7 +107,7 @@ it("preserves tool output across trajectory, delivery, and guarded storage", asy
           { type: "image", data: "aGVsbG8=", mimeType: "image/png" },
           audio,
         ],
-        details: expectedResult.details,
+        details: result.details,
         isError: false,
         timestamp: 0,
       },

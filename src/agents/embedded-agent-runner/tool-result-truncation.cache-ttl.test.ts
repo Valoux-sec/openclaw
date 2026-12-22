@@ -117,6 +117,19 @@ function toolText(messages: AgentMessage[], id: string): string {
 }
 
 describe("cache-TTL tool-result projection", () => {
+  it("does not trim older text for the encoded size of a short recording", () => {
+    const messages = prunableHistory([tool({ id: "old", text: "x".repeat(6_000) })]);
+    messages.push({
+      role: "toolResult",
+      toolCallId: "clip",
+      toolName: "read",
+      content: [{ type: "audio", data: "AAAA".repeat(16_000), mimeType: "audio/wav" }],
+      isError: false,
+      timestamp: 43,
+    });
+    expect(project(messages, { contextWindowTokens: 32_000 })).toBe(messages);
+  });
+
   it.each(["soft", "hard", "restored-hard", "restored-text"] as const)(
     "freezes owned %s content without reinspecting its descriptors",
     (mode) => {

@@ -5,7 +5,6 @@ import * as os from "node:os";
 import { basename, dirname, isAbsolute, relative, resolve as resolvePath, sep } from "node:path";
 import type { Component, Keybinding, Text } from "@earendil-works/pi-tui";
 import { FsSafeError } from "@openclaw/fs-safe/errors";
-import { classifyAttachmentBytes } from "@openclaw/media-core/attachment-classify";
 import { isNativeAudioMime, MAX_AUDIO_BYTES } from "@openclaw/media-core/constants";
 import { racePromiseWithAbortSignal } from "../../../infra/abort-signal.js";
 import { hasErrnoCode, toErrorObject } from "../../../infra/errors.js";
@@ -49,6 +48,7 @@ import {
   resolveLocalPathToCwd,
   resolveToCwd,
 } from "./path-utils.js";
+import { classifyReadAttachment, isMp3 } from "./read-attachment.js";
 import { captureLocalReadFile, readLocalFile } from "./read-file.js";
 import { createBoundedReadTextPage } from "./read-page.js";
 import {
@@ -101,11 +101,6 @@ function keyHint(keybinding: Keybinding, description: string): string {
     interactiveAgentTheme.fg("dim", keyText(keybinding)) +
     interactiveAgentTheme.fg("muted", ` ${description}`)
   );
-}
-
-async function isMp3(buffer: Buffer): Promise<boolean> {
-  const { fileTypeFromBuffer } = await import("file-type");
-  return (await fileTypeFromBuffer(buffer))?.ext === "mp3";
 }
 
 function normalizeReadError(error: unknown, filePath: string): Error {
@@ -599,7 +594,7 @@ function createReadToolDefinitionInternal(
                   ? ops.detectImageMimeType(absolutePath, buffer)
                   : detectSupportedImageMimeType(buffer));
             const attachment =
-              mimeType || capturedText ? undefined : await classifyAttachmentBytes({ buffer });
+              mimeType || capturedText ? undefined : await classifyReadAttachment(buffer);
             let content: ToolResultMessage["content"];
             let textDetails: Extract<ReadToolDetails, { kind: "text" | "truncated" }> | undefined;
             const modelHasVision = options?.modelHasVision ?? ctx?.model?.input.includes("image");

@@ -160,40 +160,52 @@ describe("openai completions transport", () => {
     expect(body.reasoning?.effort).toBe(native ? "high" : undefined);
   });
 
-  it("keeps retained tool recordings on managed Chat Completions for reasoning tools", async () => {
-    const model = makeCompletionsModel({ provider: "openai", reasoning: true });
-    const tools = [{ name: "lookup", description: "Look up", parameters: {} }];
-    const options = {
-      toolChoice: { type: "function", function: { name: "lookup" } },
-      [PROVIDER_MODEL_INPUT]: ["text", "audio"],
-      [PROVIDER_CONTEXT_HANDOFF]: async () => ({
-        tools,
-        messages: [
-          { role: "user", timestamp: 0, content: "find the recording" },
-          {
-            ...createAssistantOutput(model),
-            content: [{ type: "toolCall", id: "a", name: "lookup", arguments: {} }],
-            stopReason: "toolUse",
-          },
-          {
-            role: "toolResult",
-            toolCallId: "a",
-            toolName: "lookup",
-            isError: false,
-            timestamp: 1,
-            content: [{ type: "audio", mimeType: "audio/wav", data: "UklGRg==" }],
-          },
-        ],
-      }),
-    } satisfies OpenAICompletionsOptions;
-    const { request } = await captureTransportRequest(model, tools, options);
-    expect(new URL(request.url).pathname).toBe("/v1/chat/completions");
-    const body = await request.json();
-    expect(body.messages.at(-1).content).toContainEqual({
-      type: "input_audio",
-      input_audio: { data: "UklGRg==", format: "wav" },
-    });
-  });
+  it.each([
+    { mimeType: "audio/wav", data: "UklGRg==", retained: true },
+    { mimeType: "audio/wav", data: "", retained: false },
+    { mimeType: "audio/ogg", data: "T2dnUw==", retained: false },
+  ])(
+    "routes reasoning tools by valid tool audio ($mimeType, retained: $retained)",
+    async ({ mimeType, data, retained }) => {
+      const model = makeCompletionsModel({ provider: "openai", reasoning: true });
+      const tools = [{ name: "lookup", description: "Look up", parameters: {} }];
+      const options = {
+        toolChoice: { type: "function", function: { name: "lookup" } },
+        [PROVIDER_MODEL_INPUT]: ["text", "audio"],
+        [PROVIDER_CONTEXT_HANDOFF]: async () => ({
+          tools,
+          messages: [
+            { role: "user", timestamp: 0, content: "find the recording" },
+            {
+              ...createAssistantOutput(model),
+              content: [{ type: "toolCall", id: "a", name: "lookup", arguments: {} }],
+              stopReason: "toolUse",
+            },
+            {
+              role: "toolResult",
+              toolCallId: "a",
+              toolName: "lookup",
+              isError: false,
+              timestamp: 1,
+              content: [{ type: "audio", mimeType, data }],
+            },
+          ],
+        }),
+      } satisfies OpenAICompletionsOptions;
+      const { request } = await captureTransportRequest(model, tools, options);
+      const body = await request.json();
+      if (!retained) {
+        expect(new URL(request.url).pathname).toBe("/v1/responses");
+        expect(body.reasoning.effort).toBe("high");
+        return;
+      }
+      expect(new URL(request.url).pathname).toBe("/v1/chat/completions");
+      expect(body.messages.at(-1).content).toContainEqual({
+        type: "input_audio",
+        input_audio: { data: "UklGRg==", format: "wav" },
+      });
+    },
+  );
 
   it.each([true, false])(
     "routes reasoning tools by retained audio, not audio capability (%s)",

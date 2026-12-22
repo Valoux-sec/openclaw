@@ -16,6 +16,7 @@ import {
   reasoningTagTextPolicy,
   type OpenAICompletionsOptions,
 } from "../provider-options.js";
+import { invalidAudioReason } from "../provider-transcript-transform.js";
 import {
   PROVIDER_CONTEXT_HANDOFF,
   PROVIDER_MODEL_INPUT,
@@ -334,7 +335,10 @@ export function streamOpenAICompletionsRequest(
           (message) =>
             (message.role === "user" || message.role === "toolResult") &&
             Array.isArray(message.content) &&
-            message.content.some((block) => block.type === "audio"),
+            message.content.some(
+              (block) =>
+                block.type === "audio" && (message.role === "user" || !invalidAudioReason(block)),
+            ),
         )
       ) {
         const redirected = await redirectText(requestContext);

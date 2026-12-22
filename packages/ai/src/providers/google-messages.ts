@@ -71,6 +71,7 @@ export function projectGoogleMessages(params: {
   replay: "signed-parts" | "managed";
   requiresToolCallSignature: boolean;
   historicalAudio?: WeakSet<object>;
+  toolAudio?: WeakSet<object>;
   videoPart?: (video: VideoContent) => GoogleContentPart;
 }): GoogleContent[] {
   const { model, messages: transformedMessages } = params;
@@ -94,7 +95,8 @@ export function projectGoogleMessages(params: {
   };
 
   const supportsAudio = model.api === "google-generative-ai" && model.input.includes("audio");
-  for (const msg of projectToolAudio(transformedMessages, supportsAudio)) {
+  const toolTurns = params.toolAudio ? new WeakSet<object>() : undefined;
+  for (const msg of projectToolAudio(transformedMessages, supportsAudio, toolTurns)) {
     if (msg.role !== "toolResult") {
       flushToolResultRun();
     }
@@ -124,6 +126,8 @@ export function projectGoogleMessages(params: {
         const part = { inlineData: { mimeType: item.mimeType, data: item.data } };
         if (item.type === "audio" && beforeActiveUser && isMediaUserMessage(msg)) {
           params.historicalAudio?.add(part);
+        } else if (item.type === "audio" && toolTurns?.has(msg)) {
+          params.toolAudio?.add(part);
         }
         return part;
       });

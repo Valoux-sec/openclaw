@@ -211,6 +211,7 @@ export class ToolSearchRuntime {
   private readonly recalledMemory = new Set<string>();
   private readonly networkInvocations = new Map<string, { active: number; observed: boolean }>();
   private readonly valueDeliveryMedia: {
+    sequence: number;
     media: AgentToolResult<unknown>["content"];
     bindFrame?: ComputerFrameDelivery;
   }[] = [];
@@ -437,6 +438,12 @@ export class ToolSearchRuntime {
       return undefined;
     }
     const media: AgentToolResult<unknown>["content"] = [];
+    if (
+      this.valueDeliveryMedia.length > 1 &&
+      this.valueDeliveryMedia.some((entry) => entry.media.some((block) => block.type === "audio"))
+    ) {
+      this.valueDeliveryMedia.sort((a, b) => a.sequence - b.sequence);
+    }
     for (const delivery of this.valueDeliveryMedia) {
       media.push(...delivery.media);
       delivery.bindFrame?.(toolCallId, delivery.media);
@@ -568,7 +575,8 @@ export class ToolSearchRuntime {
     const scope = this.options.callIdScope
       ? `${sanitizeToolCallIdPart(this.options.callIdScope)}:`
       : "";
-    const toolCallId = `tool_call:${parentId}:${scope}${entry.name}:${++this.callSequence}`;
+    const sequence = ++this.callSequence;
+    const toolCallId = `tool_call:${parentId}:${scope}${entry.name}:${sequence}`;
     bindJoinedCollectorInvocation(entry.tool, toolCallId);
     await assertCatalogOutputSchemaIsValid(entry);
     const outputVariants =
@@ -755,7 +763,7 @@ export class ToolSearchRuntime {
         }
         if (media) {
           this.hasCodeModeOutput = true;
-          this.valueDeliveryMedia.push({ media, bindFrame: frameDelivery });
+          this.valueDeliveryMedia.push({ sequence, media, bindFrame: frameDelivery });
         }
       } else {
         frameDelivery?.(parentToolCallId, acceptedResult.content);

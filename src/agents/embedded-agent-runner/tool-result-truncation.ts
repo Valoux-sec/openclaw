@@ -7,6 +7,7 @@ import type { AgentContextPruningConfig } from "../../config/types.agent-default
 import { freezeTrustedJsonSnapshot } from "../../shared/immutable-data.js";
 import { compileGlobPatterns, matchesAnyGlobPattern } from "../glob-pattern.js";
 import type { AgentMessage } from "../runtime/index.js";
+import { estimateAudioTokenPressure } from "../sessions/context-token-pressure.js";
 import { formatFullOutputFooter } from "../sessions/tools/tool-contracts.js";
 import { resolveLiveToolResultMaxChars } from "../tool-result-limits.js";
 import { readCacheTtlCheckpoint } from "./cache-ttl-checkpoint.js";
@@ -41,6 +42,7 @@ export {
 } from "../tool-result-limits.js";
 const PROMPT_TOOL_RESULT_AGGREGATE_CAP_MULTIPLIER = 4;
 const AGGREGATE_TOOL_RESULT_CONTEXT_SHARE = 0.5;
+const CACHE_TTL_CHARS_PER_TOKEN = 4;
 const CACHE_TTL_IMAGE_CHARS = 8_000;
 const CACHE_TTL_IMAGE_MARKER = "[image removed during context pruning]";
 const CACHE_TTL_DEFAULT_PLACEHOLDER = "[Old tool result content cleared]";
@@ -113,8 +115,8 @@ function cacheTtlMessageChars(message: AgentMessage): number {
     if (text !== undefined) {
       return chars + estimateStringChars(text);
     }
-    if (block.type === "audio" && typeof block.data === "string") {
-      return chars + block.data.length;
+    if (block.type === "audio") {
+      return chars + estimateAudioTokenPressure(block) * CACHE_TTL_CHARS_PER_TOKEN;
     }
     if (block.type === "image") {
       return chars + CACHE_TTL_IMAGE_CHARS;
@@ -252,7 +254,7 @@ export function pruneExpiredCacheTtlToolResults(params: {
   const estimate = params.dropThinkingBlocksForEstimate ? dropThinkingBlocks(messages) : messages;
   const messageChars = estimate.map(cacheTtlMessageChars);
   let totalChars = messageChars.reduce((sum, chars) => sum + chars, 0);
-  const charWindow = params.contextWindowTokens * 4;
+  const charWindow = params.contextWindowTokens * CACHE_TTL_CHARS_PER_TOKEN;
   if (totalChars / charWindow < 0.3) {
     return unchanged;
   }

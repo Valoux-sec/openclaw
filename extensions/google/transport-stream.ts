@@ -250,6 +250,7 @@ export function buildGoogleGenerativeAiParams(
   options?: GoogleTransportOptions,
   videoSlots?: GoogleVideoSlots,
   historicalAudio?: WeakSet<object>,
+  toolAudio?: WeakSet<object>,
 ): GoogleGenerateContentRequest {
   const generationConfig: Record<string, unknown> = buildGoogleGenerationConfig(
     model,
@@ -277,6 +278,7 @@ export function buildGoogleGenerativeAiParams(
     tools: context.tools,
     replay: "managed",
     historicalAudio,
+    toolAudio,
     requiresToolCallSignature: true,
     videoPart: (video) =>
       createGoogleVideoPlaceholder(video, videoSlots, { text: GOOGLE_VIDEO_SLOT_OMISSION }),
@@ -461,6 +463,7 @@ async function openGoogleSseAttempt(params: GoogleSseAttemptParams): Promise<Goo
       params.request,
       params.videoSlots,
       params.historicalAudio,
+      params.toolAudio,
     );
     const body = params.finalJson ? await params.finalJson(wireJson) : wireJson;
     if (typeof body !== "string") {
@@ -560,12 +563,14 @@ function createGoogleTransportStreamFn(kind: CanonicalGoogleTransportApi): Strea
             : context;
         const videoSlots: GoogleVideoSlots = new Map();
         const historicalAudio = input.includes("audio") ? new WeakSet<object>() : undefined;
+        const toolAudio = historicalAudio ? new WeakSet<object>() : undefined;
         let params = buildGoogleGenerativeAiParams(
           requestModel,
           providerContext,
           options,
           videoSlots,
           historicalAudio,
+          toolAudio,
         );
         const finalJson = prepareFinalModelRequestJson(
           options,
@@ -684,6 +689,7 @@ function createGoogleTransportStreamFn(kind: CanonicalGoogleTransportApi): Strea
             request,
             videoSlots: trustedVideoSlots,
             historicalAudio,
+            toolAudio,
             finalJson,
             requireEof: routedContinuation,
           };

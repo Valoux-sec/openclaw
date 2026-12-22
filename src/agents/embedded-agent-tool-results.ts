@@ -191,27 +191,37 @@ function sanitizeStructuredToolResult(result: object): object {
   const record = result as Record<string, unknown>;
   const out: Record<string, unknown> = { ...record };
   if (Array.isArray(record.content)) {
-    out.content = record.content.map((item) => {
-      if (!item || typeof item !== "object") {
-        return item;
-      }
-      const entry = item as Record<string, unknown>;
-      const type = readStringValue(entry.type);
-      if (type === "image" || type === "audio") {
-        const data = readStringValue(entry.data);
-        const existingBytes = typeof entry.bytes === "number" ? entry.bytes : undefined;
-        const bytes = data === undefined ? existingBytes : estimateBase64DecodedBytes(data);
-        const cleaned = { ...entry };
-        delete cleaned.data;
-        return Object.assign(cleaned, { bytes, omitted: true });
-      }
-      if (type === "text" && typeof entry.text === "string") {
-        return Object.assign({ ...entry }, { text: truncateToolText(entry.text) });
-      }
-      return entry;
-    });
+    out.content = record.content.map(sanitizeToolContentBlock);
+  }
+  const details = readRecord(record.details);
+  const nested = readRecord(details?.result);
+  if (Array.isArray(nested?.content)) {
+    out.details = {
+      ...details,
+      result: { ...nested, content: nested.content.map(sanitizeToolContentBlock) },
+    };
   }
   return out;
+}
+
+function sanitizeToolContentBlock(item: unknown): unknown {
+  if (!item || typeof item !== "object") {
+    return item;
+  }
+  const entry = item as Record<string, unknown>;
+  const type = readStringValue(entry.type);
+  if (type === "image" || type === "audio") {
+    const data = readStringValue(entry.data);
+    const existingBytes = typeof entry.bytes === "number" ? entry.bytes : undefined;
+    const bytes = data === undefined ? existingBytes : estimateBase64DecodedBytes(data);
+    const cleaned = { ...entry };
+    delete cleaned.data;
+    return Object.assign(cleaned, { bytes, omitted: true });
+  }
+  if (type === "text" && typeof entry.text === "string") {
+    return Object.assign({ ...entry }, { text: truncateToolText(entry.text) });
+  }
+  return entry;
 }
 
 const INLINE_DATA_URI_VALUE_PATTERN =

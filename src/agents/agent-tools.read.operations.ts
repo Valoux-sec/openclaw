@@ -34,7 +34,10 @@ export function createSandboxReadOperations(params: SandboxFileOperationsParams)
         : decodeReadTextBuffer({ buffer, platform: "linux" }),
     readFile: async (absolutePath: string, signal?: AbortSignal) => {
       const hint = mimeTypeFromFilePath(absolutePath);
-      const bounded = !hint || hint === "application/octet-stream" || hint.startsWith("audio/");
+      const bounded =
+        hint?.startsWith("audio/") ||
+        hint === "application/octet-stream" ||
+        /\.bin$/i.test(absolutePath);
       try {
         return await params.bridge.readFile({
           ...(bounded ? { maxBytes: MAX_AUDIO_BYTES } : {}),

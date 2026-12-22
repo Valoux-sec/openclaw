@@ -173,3 +173,57 @@ it("keeps large sandbox logs readable in pages", async () => {
     text: expect.stringContaining("first line"),
   });
 });
+
+it.each([true, false])("reads ID3 prose as text with audio support %s", async (support) => {
+  const text = "ID3 tags describe a recording.";
+  await writeFile(join(root, "notes"), text);
+  expect((await read("notes", support)).content).toEqual([{ type: "text", text }]);
+});
+
+it("pages ID3 prose beyond the local sniff window", async () => {
+  await writeFile(join(root, "notes"), "ID3 tags describe a recording.\n".repeat(40000));
+  expect((await read("notes", true)).content[0]).toMatchObject({
+    type: "text",
+    text: expect.stringContaining("ID3 tags describe a recording."),
+  });
+});
+
+it("attaches MP3 frames following an ID3 tag", async () => {
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000);
+  const bytes = Buffer.concat([Buffer.from([73, 68, 51, 4, 0, 0, 0, 0, 0, 0]), frame, frame]);
+  await writeFile(join(root, "tagged.mp3"), bytes);
+  expect((await read("tagged.mp3", true)).content[1]).toEqual({
+    type: "audio",
+    mimeType: "audio/mpeg",
+    data: bytes.toString("base64"),
+  });
+});
+
+it.each(["README", "source.ts", "events.jsonl", "text.unlisted"])(
+  "pages large sandbox text without a known MIME type: %s",
+  async (name) => {
+    await writeFile(join(root, name), "first line\nsecond line\n");
+    const bridge = createContainerWorkspaceSandboxFsBridge(root);
+    const readFile = bridge.readFile.bind(bridge);
+    bridge.readFile = async (params) => {
+      if (params.maxBytes !== undefined && params.maxBytes < MAX_AUDIO_BYTES + 1) {
+        throw new FsSafeError("too-large", "Sandbox file exceeds the bounded read limit.");
+      }
+      return readFile(params);
+    };
+    const tool = createSandboxedReadTool({ root: "/workspace", bridge, modelHasAudio: true });
+    const result = await tool.execute("page", { path: `/workspace/${name}`, offset: 2, limit: 1 });
+    expect(result.content[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("second line"),
+    });
+  },
+);
+
+it("does not attach a truncated ID3 tag without MPEG frames", async () => {
+  await writeFile(join(root, "tag.mp3"), Buffer.from([73, 68, 51, 4, 0, 0, 0, 0, 1, 0, 0]));
+  expect((await read("tag.mp3", true)).content).toEqual([
+    { type: "text", text: expect.stringContaining("Convert the file to WAV or MP3") },
+  ]);
+});

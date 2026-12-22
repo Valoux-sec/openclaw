@@ -21,6 +21,7 @@ export function serializeGoogleRequest(
   request: GoogleGenerateContentRequest,
   videoSlots: Record<string, unknown>[],
   historicalAudio?: WeakSet<object>,
+  toolAudio?: WeakSet<object>,
 ): string {
   let body = JSON.stringify(request);
   for (const slot of videoSlots.toReversed()) {
@@ -34,16 +35,19 @@ export function serializeGoogleRequest(
   if (bytes < GOOGLE_REQUEST_BYTES_EXCLUSIVE) {
     return body;
   }
-  return fitGoogleAudioHistory(request, bytes, historicalAudio);
+  return fitGoogleAudio(request, bytes, historicalAudio, toolAudio);
 }
 
-function fitGoogleAudioHistory(
+function fitGoogleAudio(
   request: GoogleGenerateContentRequest,
   initialBytes: number,
   historicalAudio?: WeakSet<object>,
+  toolAudio?: WeakSet<object>,
 ): string {
   let bytes = initialBytes;
   const turns = Array.isArray(request.contents) ? request.contents : [];
+  const tools: { part: Record<string, unknown>; bytes: number }[] = [];
+  let hasCurrentAudio = false;
   const omission = "(audio omitted: recording history limit reached)";
   const replacementBytes = Buffer.byteLength(JSON.stringify({ text: omission }));
   for (const turn of turns) {
@@ -59,10 +63,13 @@ function fitGoogleAudioHistory(
       ) {
         continue;
       }
+      if (toolAudio?.has(part)) {
+        tools.push({ part, bytes: Buffer.byteLength(JSON.stringify(part)) });
+        continue;
+      }
       if (!historicalAudio?.has(part)) {
-        throw new Error(
-          "Google's request size limit includes encoded audio and chat history. Send fewer or shorter recordings, or start a new chat.",
-        );
+        hasCurrentAudio = true;
+        continue;
       }
       bytes -= Buffer.byteLength(JSON.stringify(part)) - replacementBytes;
       replaceGooglePartWithText(part, omission);
@@ -73,6 +80,21 @@ function fitGoogleAudioHistory(
     if (bytes < GOOGLE_REQUEST_BYTES_EXCLUSIVE) {
       break;
     }
+  }
+  const toolOmission =
+    "(tool audio omitted: Google request size limit reached; request a shorter recording)";
+  const toolReplacementBytes = Buffer.byteLength(JSON.stringify({ text: toolOmission }));
+  for (const candidate of tools.toSorted((a, b) => b.bytes - a.bytes)) {
+    if (bytes < GOOGLE_REQUEST_BYTES_EXCLUSIVE || candidate.bytes <= toolReplacementBytes) {
+      break;
+    }
+    bytes -= candidate.bytes - toolReplacementBytes;
+    replaceGooglePartWithText(candidate.part, toolOmission);
+  }
+  if (bytes >= GOOGLE_REQUEST_BYTES_EXCLUSIVE && hasCurrentAudio) {
+    throw new Error(
+      "Google's request size limit includes encoded audio and chat history. Send fewer or shorter recordings, or start a new chat.",
+    );
   }
   assertGoogleRequestSize(bytes);
   const body = JSON.stringify(request);

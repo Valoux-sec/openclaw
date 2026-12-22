@@ -42,6 +42,7 @@ export function splitToolAudio(
 export function projectToolAudio(
   messages: ProviderMessage[],
   supported: boolean,
+  projectedTurns?: WeakSet<object>,
 ): ProviderMessage[] {
   let projected: ProviderMessage[] | undefined;
   let attachments: ModelInputContent[] = [];
@@ -59,12 +60,14 @@ export function projectToolAudio(
     }
     projected?.push(result);
     if (attachments.length && messages[i + 1]?.role !== "toolResult") {
-      projected?.push({
+      const turn: ProviderMessage = {
         role: "user",
         content: attachments,
         timestamp: message.timestamp,
         synthetic: true,
-      });
+      };
+      projectedTurns?.add(turn);
+      projected?.push(turn);
       attachments = [];
     }
   }
