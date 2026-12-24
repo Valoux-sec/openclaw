@@ -6,18 +6,18 @@ import { createServer, type ServerResponse } from "node:http";
 import { createServer as createNetServer } from "node:net";
 import path from "node:path";
 import { chromium, type Page } from "playwright";
-import { reserveTestPortListener } from "../src/test-utils/port-claims.ts";
-import { acquireGatewayTestClient } from "../test/helpers/gateway-client.ts";
+import { readControlUiProofOption } from "../../scripts/lib/control-ui-proof-args.mts";
+import { reserveTestPortListener } from "../../src/test-utils/port-claims.ts";
+import { acquireGatewayTestClient } from "../../test/helpers/gateway-client.ts";
 import {
   createOpenClawTestInstance,
   type OpenClawTestInstance,
-} from "../test/helpers/openclaw-test-instance.ts";
+} from "../../test/helpers/openclaw-test-instance.ts";
 import {
   canRunPlaywrightChromium,
   controlUiSessionUrl,
   resolvePlaywrightChromiumExecutablePath,
-} from "../ui/src/test-helpers/control-ui-e2e.ts";
-import { readControlUiProofOption } from "./lib/control-ui-proof-args.mts";
+} from "../../ui/src/test-helpers/control-ui-e2e.ts";
 
 type Label = "before" | "after";
 
@@ -137,10 +137,7 @@ async function main() {
           const requestPath = `${request.method ?? "?"} ${request.url ?? ""}`;
           providerRequestPaths.push(requestPath);
           console.info(`[proof] provider request: ${requestPath}`);
-          if (
-            request.method !== "POST" ||
-            !(request.url ?? "").includes("/responses")
-          ) {
+          if (request.method !== "POST" || !(request.url ?? "").includes("/responses")) {
             request.resume();
             response.writeHead(404).end();
             return;
@@ -220,7 +217,9 @@ async function main() {
   let instance: OpenClawTestInstance | undefined;
   let client: Awaited<ReturnType<typeof acquireGatewayTestClient>> | undefined;
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-  let context: Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>["newContext"]>> | undefined;
+  let context:
+    | Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>["newContext"]>>
+    | undefined;
   let pageForDiagnostics: Page | undefined;
   let exitCode = 0;
 
@@ -235,9 +234,7 @@ async function main() {
         gateway: {
           controlUi: {
             enabled: true,
-            ...(label === "before"
-              ? { root: path.join(process.cwd(), "dist", "control-ui") }
-              : {}),
+            ...(label === "before" ? { root: path.join(process.cwd(), "dist", "control-ui") } : {}),
           },
         },
         cron: { enabled: false },
@@ -337,6 +334,33 @@ async function main() {
       viewport: { width: 1280, height: 900 },
     });
     await context.addInitScript("globalThis.__name = (value) => value;");
+    await context.addInitScript(() => {
+      type HoldState = {
+        enabled: boolean;
+        frames: Array<{ socket: WebSocket; data: string }>;
+      };
+      const state = globalThis as unknown as { __proofPatchHold?: HoldState };
+      state.__proofPatchHold = { enabled: false, frames: [] };
+      const proto = WebSocket.prototype as unknown as {
+        send: (this: WebSocket, data: string | ArrayBufferLike | Blob | ArrayBufferView) => void;
+      };
+      const originalSend = proto.send;
+      proto.send = function (this: WebSocket, data) {
+        const hold = state.__proofPatchHold;
+        if (hold?.enabled && typeof data === "string") {
+          try {
+            const frame = JSON.parse(data) as { type?: unknown; method?: unknown };
+            if (frame.type === "req" && frame.method === "sessions.patch") {
+              hold.frames.push({ socket: this, data });
+              return;
+            }
+          } catch {
+            // Ignore non-JSON frames.
+          }
+        }
+        originalSend.call(this, data);
+      };
+    });
     await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
     const page = await context.newPage();
     pageForDiagnostics = page;
@@ -349,11 +373,15 @@ async function main() {
     });
     page.on("response", (response) => {
       if (response.status() >= 400) {
-        console.info(`[proof] http ${response.status()} ${response.request().method()} ${response.url()}`);
+        console.info(
+          `[proof] http ${response.status()} ${response.request().method()} ${response.url()}`,
+        );
       }
     });
     page.on("requestfailed", (request) => {
-      console.info(`[proof] requestfailed ${request.method()} ${request.url()}: ${request.failure()?.errorText ?? "unknown"}`);
+      console.info(
+        `[proof] requestfailed ${request.method()} ${request.url()}: ${request.failure()?.errorText ?? "unknown"}`,
+      );
     });
 
     const pendingPatchIds = new Map<string, Record<string, unknown>>();
@@ -380,7 +408,11 @@ async function main() {
       socket.on("framereceived", ({ payload }) => {
         try {
           const frame = JSON.parse(String(payload)) as Record<string, unknown>;
-          if (frame.type === "res" && typeof frame.id === "string" && pendingPatchIds.has(frame.id)) {
+          if (
+            frame.type === "res" &&
+            typeof frame.id === "string" &&
+            pendingPatchIds.has(frame.id)
+          ) {
             const params = pendingPatchIds.get(frame.id);
             pendingPatchIds.delete(frame.id);
             patchResults.push({
@@ -398,8 +430,11 @@ async function main() {
     const waitGatewayReady = async (target: Page) => {
       await target.waitForFunction(
         () =>
-          (window as unknown as { openclawControlUi?: { snapshot?: () => { gatewayPhase?: string } } })
-            .openclawControlUi?.snapshot?.().gatewayPhase === "connected",
+          (
+            window as unknown as {
+              openclawControlUi?: { snapshot?: () => { gatewayPhase?: string } };
+            }
+          ).openclawControlUi?.snapshot?.().gatewayPhase === "connected",
         undefined,
         { timeout: 90_000 },
       );
@@ -438,7 +473,10 @@ async function main() {
       .filter({ hasText: "The first reply is still running" })
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByRole("button", { name: "Stop", exact: true }).first().waitFor({ state: "visible", timeout: 15_000 });
+    await page
+      .getByRole("button", { name: "Stop", exact: true })
+      .first()
+      .waitFor({ state: "visible", timeout: 15_000 });
     console.info("[proof] streaming reply visible and Stop button shown");
 
     const activeResult = await poll(
@@ -497,7 +535,10 @@ async function main() {
         if (!(await option.isVisible().catch(() => false))) {
           const provider = modelId.split("/")[0];
           const toggle = menu.locator(`[data-chat-model-provider-toggle="${provider}"]`);
-          if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-selected")) === "false") {
+          if (
+            (await toggle.count()) > 0 &&
+            (await toggle.getAttribute("aria-selected")) === "false"
+          ) {
             await toggle.click();
             await sleep(200);
           }
@@ -557,13 +598,16 @@ async function main() {
               }>;
             };
             const sources = (layoutEntry.sources ?? []).map((source) => {
-              const node = source.node as (Element & { className?: unknown }) | Text | null | undefined;
+              const node = source.node as
+                | (Element & { className?: unknown })
+                | Text
+                | null
+                | undefined;
               let nodeLabel: string | null = null;
               if (node) {
                 if (node.nodeType === 1) {
                   const element = node as Element & { className?: unknown };
-                  const className =
-                    typeof element.className === "string" ? element.className : "";
+                  const className = typeof element.className === "string" ? element.className : "";
                   nodeLabel = `${element.tagName.toLowerCase()}${
                     className.trim()
                       ? `.${className.trim().split(/\s+/).slice(0, 3).join(".")}`
@@ -656,6 +700,11 @@ async function main() {
         const cue =
           pickVisible(document, "[data-chat-model-timing-cue]") ??
           (pane ? pickVisible(pane, "[data-chat-model-timing-cue]") : null);
+        const attachedCue =
+          cue ??
+          (pane
+            ? (pane.querySelector("[data-chat-model-timing-cue]") as HTMLElement | null)
+            : (document.querySelector("[data-chat-model-timing-cue]") as HTMLElement | null));
         const note =
           pickVisible(document, "[data-chat-model-timing-note]") ??
           (pane ? pickVisible(pane, "[data-chat-model-timing-note]") : null);
@@ -690,8 +739,7 @@ async function main() {
             clientHeight: document.documentElement.clientHeight,
             scrollHeight: document.documentElement.scrollHeight,
             horizontalOverflow:
-              document.documentElement.scrollWidth >
-              document.documentElement.clientWidth + 1,
+              document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
           },
           boxes: {
             pane: rectOf(pane),
@@ -715,6 +763,8 @@ async function main() {
           cueText: clean(cue?.textContent),
           cueTitle: cue?.getAttribute("title") ?? null,
           cueKind: cue?.getAttribute("data-chat-model-timing-cue") ?? null,
+          cueAttachedKind: attachedCue?.getAttribute("data-chat-model-timing-cue") ?? null,
+          cueDisplay: attachedCue ? getComputedStyle(attachedCue).display : null,
           noteText: clean(note?.textContent),
           noteKind: note?.getAttribute("data-chat-model-timing-note") ?? null,
           layoutShiftSupported: PerformanceObserver.supportedEntryTypes.includes("layout-shift"),
@@ -736,9 +786,8 @@ async function main() {
 
     const focusComposer = async () => {
       if (
-        (await page
-          .locator('.agent-chat__composer-shell[data-composer-editing="true"]')
-          .count()) > 0
+        (await page.locator('.agent-chat__composer-shell[data-composer-editing="true"]').count()) >
+        0
       ) {
         return;
       }
@@ -758,7 +807,10 @@ async function main() {
       await sleep(250);
     };
 
-    const screenshot = async (name: string, clip?: { x: number; y: number; width: number; height: number }) => {
+    const screenshot = async (
+      name: string,
+      clip?: { x: number; y: number; width: number; height: number },
+    ) => {
       const filePath = path.join(outputDir, name);
       await page.screenshot({ path: filePath, animations: "disabled", ...(clip ? { clip } : {}) });
       return path.basename(filePath);
@@ -785,15 +837,114 @@ async function main() {
 
       await resetLayoutShifts();
       const measuredStart = await page.evaluate(() => performance.now());
+      const patchCountBefore = patchResults.length;
+      if (label === "after") {
+        await page.evaluate(() => {
+          const state = window as unknown as {
+            __proofPatchHold?: {
+              enabled: boolean;
+              frames: Array<{ socket: WebSocket; data: string }>;
+            };
+          };
+          state.__proofPatchHold = { enabled: true, frames: [] };
+        });
+      }
       await pickModelOption(MODEL_B);
+      let savingMetrics: Record<string, unknown> | null = null;
+      let releasedPatchFrames = 0;
+      if (label === "after") {
+        const savingCue = page.locator('[data-chat-model-timing-cue="saving"]').first();
+        await savingCue.waitFor({ state: "attached", timeout: 15_000 });
+        const savingText = ((await savingCue.textContent()) ?? "").trim();
+        if (!savingText.includes("Saving")) {
+          throw new Error(`Unexpected saving cue text: ${savingText}`);
+        }
+        const savingCueVisible = await savingCue.isVisible();
+        if (viewport.width > 480) {
+          await savingCue.waitFor({ state: "visible", timeout: 5_000 });
+        } else {
+          const savingCueDisplay = await savingCue.evaluate(
+            (element) => getComputedStyle(element).display,
+          );
+          if (savingCueVisible || savingCueDisplay !== "none") {
+            throw new Error(
+              `Saving cue must stay hidden under 480px: visible=${savingCueVisible} display=${savingCueDisplay}`,
+            );
+          }
+          await page
+            .locator('[data-chat-model-select="true"][aria-busy="true"]')
+            .first()
+            .waitFor({ state: "attached", timeout: 5_000 });
+        }
+        await settle();
+        savingMetrics = {
+          ...(await readMetrics()),
+          savingCueVisible,
+          savingCueText: savingText,
+        };
+        screenshots.push(await screenshot(`${label}-${viewport.width}-saving.png`));
+        const composerBox = await page
+          .locator(".agent-chat__composer-shell:visible")
+          .first()
+          .boundingBox();
+        if (composerBox) {
+          const pad = 14;
+          screenshots.push(
+            await screenshot(`${label}-${viewport.width}-saving-composer.png`, {
+              x: Math.max(0, composerBox.x - pad),
+              y: Math.max(0, composerBox.y - pad),
+              width: Math.min(viewport.width, composerBox.width + pad * 2),
+              height: Math.min(viewport.height, composerBox.height + pad * 2),
+            }),
+          );
+        }
+        releasedPatchFrames = await page.evaluate(() => {
+          const state = window as unknown as {
+            __proofPatchHold?: {
+              enabled: boolean;
+              frames: Array<{ socket: WebSocket; data: string }>;
+            };
+          };
+          const hold = state.__proofPatchHold;
+          if (!hold) {
+            throw new Error("Patch hold state is missing");
+          }
+          hold.enabled = false;
+          const frames = hold.frames.splice(0);
+          for (const frame of frames) {
+            WebSocket.prototype.send.call(frame.socket, frame.data);
+          }
+          return frames.length;
+        });
+        if (releasedPatchFrames === 0) {
+          throw new Error("No sessions.patch frame was held for the saving capture");
+        }
+        await poll(
+          () => Promise.resolve(patchResults.length),
+          (count) => count > patchCountBefore,
+          "sessions.patch response after releasing the held frame",
+          20_000,
+        );
+      }
       await waitSavedModel("gpt-5.6");
       await focusComposer();
       if (label === "after") {
-        const cue = page.locator('[data-chat-model-timing-cue="next-turn"]:visible').first();
-        await cue.waitFor({ state: "visible", timeout: 15_000 });
+        const cue = page.locator('[data-chat-model-timing-cue="next-turn"]').first();
+        await cue.waitFor({ state: "attached", timeout: 15_000 });
         const cueText = (await cue.textContent()) ?? "";
         if (!cueText.includes("Next turn")) {
           throw new Error(`Unexpected cue text: ${cueText}`);
+        }
+        if (viewport.width > 480) {
+          await cue.waitFor({ state: "visible", timeout: 5_000 });
+        } else {
+          const cueVisible = await cue.isVisible();
+          const cueDisplay = await cue.evaluate((element) => getComputedStyle(element).display);
+          if (cueVisible || cueDisplay !== "none") {
+            throw new Error(
+              `Next turn cue must stay hidden under 480px: visible=${cueVisible} display=${cueDisplay}`,
+            );
+          }
         }
       } else {
         await poll(
@@ -868,6 +1019,8 @@ async function main() {
         width: viewport.width,
         height: viewport.height,
         measuredStart,
+        saving: savingMetrics,
+        releasedPatchFrames,
         closed: closedMetrics,
         pickerOpen: pickerMetrics,
         sessionRowAfterSwitch: summarizeRow(afterRow),
@@ -877,8 +1030,7 @@ async function main() {
         `[proof] width=${viewport.width} cue=${JSON.stringify(
           (closedMetrics as { cueText?: string | null }).cueText,
         )} shifts=${JSON.stringify(
-          (closedMetrics as { layoutShifts?: { count: number; totalValue: number } })
-            .layoutShifts,
+          (closedMetrics as { layoutShifts?: { count: number; totalValue: number } }).layoutShifts,
         )} overflow=${JSON.stringify(
           (closedMetrics as { document?: { horizontalOverflow: boolean } }).document
             ?.horizontalOverflow,
@@ -886,10 +1038,7 @@ async function main() {
       );
     }
 
-    const scriptSrc = await page
-      .locator('script[type="module"][src]')
-      .first()
-      .getAttribute("src");
+    const scriptSrc = await page.locator('script[type="module"][src]').first().getAttribute("src");
     if (!scriptSrc) {
       throw new Error("Served page has no module script");
     }
