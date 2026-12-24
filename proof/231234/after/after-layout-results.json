@@ -1,0 +1,742 @@
+{
+  "label": "after",
+  "commit": "1e4212803fc0d5930885497167df991ab80afe23",
+  "generatedAt": "2026-12-24T01:15:01.362Z",
+  "platform": "win32",
+  "node": "v24.24.0",
+  "browser": {
+    "version": "160.0.8195.19",
+    "executablePath": "C:\\Users\\valen\\AppData\\Local\\ms-playwright\\chromium-1259\\chrome-win64\\chrome.exe"
+  },
+  "builtUi": {
+    "baseUrl": "http://127.0.0.1:51071/",
+    "entryScript": "/assets/index-C9X8kZLY.js",
+    "servedAssetSha256": "9a7d4e476e8be52dd03c64ca57147b82086babe6e6fe6fc070aa92ee7afb145a",
+    "distAssetSha256": "9a7d4e476e8be52dd03c64ca57147b82086babe6e6fe6fc070aa92ee7afb145a",
+    "servedMatchesBuiltDist": true,
+    "distDir": "C:\\Users\\valen\\AppData\\Local\\Temp\\freebuff-gh\\ui-231234\\repo\\dist\\control-ui"
+  },
+  "realGateway": {
+    "port": 51071,
+    "pid": 144,
+    "entrypoint": "dist/index.js (built from HEAD)"
+  },
+  "provider": {
+    "kind": "local OpenAI Responses SSE streaming fixture",
+    "requests": 1,
+    "requestPaths": [
+      "POST /v1/responses"
+    ]
+  },
+  "session": {
+    "key": "agent:main:model-cue-proof",
+    "created": {
+      "ok": true,
+      "key": "agent:main:model-cue-proof",
+      "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+      "entry": {
+        "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+        "lifecycleRevision": "85dfcf62-2d39-4aaa-addf-2e41e35e1561",
+        "updatedAt": 1798074851784,
+        "sessionRoot": "C:\\Users\\valen\\AppData\\Local\\Temp\\openclaw-test-state-model-cue-proof-ar4r56\\public-workspace",
+        "label": "Model cue proof",
+        "delivery": {
+          "kind": "none"
+        },
+        "createdVia": "operator",
+        "createdActor": {
+          "type": "human",
+          "source": "profile",
+          "id": "gateway-owner"
+        },
+        "createdAt": 1798074851785,
+        "skillLibrarySelections": [],
+        "spawnDepth": 0,
+        "modelOverrideSource": "default",
+        "chatType": "direct",
+        "totalTokens": 0,
+        "totalTokensFresh": true,
+        "totalTokensVersion": 2
+      },
+      "runStarted": false,
+      "publicRead": false,
+      "resolved": {
+        "modelProvider": "proof",
+        "model": "gpt-5.5"
+      }
+    },
+    "initialRow": {
+      "key": "agent:main:model-cue-proof",
+      "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+      "model": "gpt-5.5",
+      "modelProvider": "proof",
+      "hasActiveRun": true,
+      "activeRunIds": [
+        "a191245f-b50d-4eca-9c08-fd960b96e3a8"
+      ],
+      "activeModel": "gpt-5.5",
+      "activeModelProvider": "proof",
+      "modelOverrideSource": null
+    }
+  },
+  "rpc": {
+    "sessionsPatchRequests": [
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "agentId": "main",
+          "expectedMarkedUnreadAt": null,
+          "unread": false
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+          "model": null,
+          "agentRuntime": null
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+          "model": null,
+          "agentRuntime": null
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      }
+    ],
+    "chatSendFrames": 1
+  },
+  "viewports": [
+    {
+      "width": 400,
+      "height": 860,
+      "measuredStart": 14107.40000000596,
+      "closed": {
+        "viewport": {
+          "width": 400,
+          "height": 860,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 400,
+          "scrollWidth": 400,
+          "clientHeight": 860,
+          "scrollHeight": 860,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 400,
+            "height": 860,
+            "right": 400,
+            "bottom": 860
+          },
+          "composer": {
+            "x": 16,
+            "y": 758,
+            "width": 368,
+            "height": 92,
+            "right": 384,
+            "bottom": 850
+          },
+          "trigger": {
+            "x": 131,
+            "y": 805,
+            "width": 122,
+            "height": 44,
+            "right": 253,
+            "bottom": 849
+          },
+          "label": {
+            "x": 133,
+            "y": 818.22,
+            "width": 42.48,
+            "height": 17.55,
+            "right": 175.48,
+            "bottom": 835.77
+          },
+          "cue": {
+            "x": 178.48,
+            "y": 818.58,
+            "width": 55.52,
+            "height": 16.84,
+            "right": 234,
+            "bottom": 835.42
+          },
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 400,
+          "height": 860,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 400,
+          "scrollWidth": 400,
+          "clientHeight": 860,
+          "scrollHeight": 860,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 400,
+            "height": 860,
+            "right": 400,
+            "bottom": 860
+          },
+          "composer": {
+            "x": 16,
+            "y": 758,
+            "width": 368,
+            "height": 92,
+            "right": 384,
+            "bottom": 850
+          },
+          "trigger": {
+            "x": 131,
+            "y": 805,
+            "width": 122,
+            "height": 44,
+            "right": 253,
+            "bottom": 849
+          },
+          "label": {
+            "x": 133,
+            "y": 818.22,
+            "width": 42.48,
+            "height": 17.55,
+            "right": 175.48,
+            "bottom": 835.77
+          },
+          "cue": {
+            "x": 178.48,
+            "y": 818.58,
+            "width": 55.52,
+            "height": 16.84,
+            "right": 234,
+            "bottom": 835.42
+          },
+          "menu": {
+            "x": 0,
+            "y": 412,
+            "width": 400,
+            "height": 448,
+            "right": 400,
+            "bottom": 860
+          },
+          "note": {
+            "x": 10,
+            "y": 435,
+            "width": 380,
+            "height": 28.8,
+            "right": 390,
+            "bottom": 463.8
+          }
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": "This reply is using GPT-5.5. Applies from the next turn.",
+        "noteKind": "next-turn",
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "a191245f-b50d-4eca-9c08-fd960b96e3a8"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    },
+    {
+      "width": 820,
+      "height": 900,
+      "measuredStart": 18987.10000000894,
+      "closed": {
+        "viewport": {
+          "width": 820,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 820,
+          "scrollWidth": 820,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 820,
+            "height": 900,
+            "right": 820,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 26,
+            "y": 802,
+            "width": 768,
+            "height": 88,
+            "right": 794,
+            "bottom": 890
+          },
+          "trigger": {
+            "x": 502.77,
+            "y": 851,
+            "width": 160.06,
+            "height": 32,
+            "right": 662.83,
+            "bottom": 883
+          },
+          "label": {
+            "x": 529.77,
+            "y": 858.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 576.23,
+            "bottom": 875.77
+          },
+          "cue": {
+            "x": 580.23,
+            "y": 858.58,
+            "width": 59.59,
+            "height": 16.84,
+            "right": 639.83,
+            "bottom": 875.42
+          },
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 820,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 820,
+          "scrollWidth": 820,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 820,
+            "height": 900,
+            "right": 820,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 26,
+            "y": 802,
+            "width": 768,
+            "height": 88,
+            "right": 794,
+            "bottom": 890
+          },
+          "trigger": {
+            "x": 502.77,
+            "y": 851,
+            "width": 160.06,
+            "height": 32,
+            "right": 662.83,
+            "bottom": 883
+          },
+          "label": {
+            "x": 529.77,
+            "y": 858.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 576.23,
+            "bottom": 875.77
+          },
+          "cue": {
+            "x": 580.23,
+            "y": 858.58,
+            "width": 59.59,
+            "height": 16.84,
+            "right": 639.83,
+            "bottom": 875.42
+          },
+          "menu": {
+            "x": 374.8,
+            "y": 493,
+            "width": 416,
+            "height": 350,
+            "right": 790.8,
+            "bottom": 843
+          },
+          "note": {
+            "x": 384.8,
+            "y": 501,
+            "width": 396,
+            "height": 28.8,
+            "right": 780.8,
+            "bottom": 529.8
+          }
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": "This reply is using GPT-5.5. Applies from the next turn.",
+        "noteKind": "next-turn",
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "a191245f-b50d-4eca-9c08-fd960b96e3a8"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "measuredStart": 23454.10000000894,
+      "closed": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 310,
+            "y": 0,
+            "width": 970,
+            "height": 900,
+            "right": 1280,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 411,
+            "y": 798,
+            "width": 768,
+            "height": 88,
+            "right": 1179,
+            "bottom": 886
+          },
+          "trigger": {
+            "x": 887.77,
+            "y": 847,
+            "width": 160.06,
+            "height": 32,
+            "right": 1047.83,
+            "bottom": 879
+          },
+          "label": {
+            "x": 914.77,
+            "y": 854.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 961.23,
+            "bottom": 871.77
+          },
+          "cue": {
+            "x": 965.23,
+            "y": 854.58,
+            "width": 59.59,
+            "height": 16.84,
+            "right": 1024.83,
+            "bottom": 871.42
+          },
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": null,
+          "editing": "false",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 310,
+            "y": 0,
+            "width": 970,
+            "height": 900,
+            "right": 1280,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 411,
+            "y": 798,
+            "width": 768,
+            "height": 88,
+            "right": 1179,
+            "bottom": 886
+          },
+          "trigger": {
+            "x": 887.77,
+            "y": 847,
+            "width": 160.06,
+            "height": 32,
+            "right": 1047.83,
+            "bottom": 879
+          },
+          "label": {
+            "x": 914.77,
+            "y": 854.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 961.23,
+            "bottom": 871.77
+          },
+          "cue": {
+            "x": 965.23,
+            "y": 854.58,
+            "width": 59.59,
+            "height": 16.84,
+            "right": 1024.83,
+            "bottom": 871.42
+          },
+          "menu": {
+            "x": 759.8,
+            "y": 489,
+            "width": 416,
+            "height": 350,
+            "right": 1175.8,
+            "bottom": 839
+          },
+          "note": {
+            "x": 769.8,
+            "y": 497,
+            "width": 396,
+            "height": 28.8,
+            "right": 1165.8,
+            "bottom": 525.8
+          }
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6Next turn",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.. This reply is using GPT-5.5. Applies from the next turn.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": "Next turn",
+        "cueTitle": "This reply is using GPT-5.5. Applies from the next turn.",
+        "cueKind": "next-turn",
+        "noteText": "This reply is using GPT-5.5. Applies from the next turn.",
+        "noteKind": "next-turn",
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": null,
+          "editing": "false",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "c8d7b7a9-420a-4801-ad2c-95a9c30958d5",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "a191245f-b50d-4eca-9c08-fd960b96e3a8"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    }
+  ],
+  "artifacts": {
+    "trace": "after-browser-trace.zip",
+    "screenshots": [
+      "after-400-running.png",
+      "after-400-model-control.png",
+      "after-400-picker.png",
+      "after-400-picker-menu.png",
+      "after-820-running.png",
+      "after-820-model-control.png",
+      "after-820-picker.png",
+      "after-820-picker-menu.png",
+      "after-1280-running.png",
+      "after-1280-model-control.png",
+      "after-1280-picker.png",
+      "after-1280-picker-menu.png"
+    ]
+  }
+}

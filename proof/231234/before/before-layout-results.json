@@ -1,0 +1,679 @@
+{
+  "label": "before",
+  "commit": "1479addf289c1aed7efd0449430328652a63bee3",
+  "generatedAt": "2026-12-24T01:22:48.528Z",
+  "platform": "win32",
+  "node": "v24.24.0",
+  "browser": {
+    "version": "160.0.8195.19",
+    "executablePath": "C:\\Users\\valen\\AppData\\Local\\ms-playwright\\chromium-1259\\chrome-win64\\chrome.exe"
+  },
+  "builtUi": {
+    "baseUrl": "http://127.0.0.1:62009/",
+    "entryScript": "/assets/index-C9X8kZLY.js",
+    "servedAssetSha256": "9a7d4e476e8be52dd03c64ca57147b82086babe6e6fe6fc070aa92ee7afb145a",
+    "distAssetSha256": "9a7d4e476e8be52dd03c64ca57147b82086babe6e6fe6fc070aa92ee7afb145a",
+    "servedMatchesBuiltDist": true,
+    "distDir": "C:\\Users\\valen\\AppData\\Local\\Temp\\freebuff-gh\\ui-231234\\repo\\dist\\control-ui"
+  },
+  "realGateway": {
+    "port": 62009,
+    "pid": 18656,
+    "entrypoint": "dist/index.js (built from HEAD)"
+  },
+  "provider": {
+    "kind": "local OpenAI Responses SSE streaming fixture",
+    "requests": 1,
+    "requestPaths": [
+      "POST /v1/responses"
+    ]
+  },
+  "session": {
+    "key": "agent:main:model-cue-proof",
+    "created": {
+      "ok": true,
+      "key": "agent:main:model-cue-proof",
+      "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+      "entry": {
+        "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+        "lifecycleRevision": "55d19efd-8475-459a-8aeb-0e6f40145dec",
+        "updatedAt": 1798075317590,
+        "sessionRoot": "C:\\Users\\valen\\AppData\\Local\\Temp\\openclaw-test-state-model-cue-proof-2T7Ifi\\public-workspace",
+        "label": "Model cue proof",
+        "delivery": {
+          "kind": "none"
+        },
+        "createdVia": "operator",
+        "createdActor": {
+          "type": "human",
+          "source": "profile",
+          "id": "gateway-owner"
+        },
+        "createdAt": 1798075317591,
+        "skillLibrarySelections": [],
+        "spawnDepth": 0,
+        "modelOverrideSource": "default",
+        "chatType": "direct",
+        "totalTokens": 0,
+        "totalTokensFresh": true,
+        "totalTokensVersion": 2
+      },
+      "runStarted": false,
+      "publicRead": false,
+      "resolved": {
+        "modelProvider": "proof",
+        "model": "gpt-5.5"
+      }
+    },
+    "initialRow": {
+      "key": "agent:main:model-cue-proof",
+      "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+      "model": "gpt-5.5",
+      "modelProvider": "proof",
+      "hasActiveRun": true,
+      "activeRunIds": [
+        "daac185f-9c2e-4655-9750-39b71e80377c"
+      ],
+      "activeModel": "gpt-5.5",
+      "activeModelProvider": "proof",
+      "modelOverrideSource": null
+    }
+  },
+  "rpc": {
+    "sessionsPatchRequests": [
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "agentId": "main",
+          "expectedMarkedUnreadAt": null,
+          "unread": false
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+          "model": null,
+          "agentRuntime": null
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+          "model": null,
+          "agentRuntime": null
+        },
+        "error": null
+      },
+      {
+        "ok": true,
+        "params": {
+          "key": "agent:main:model-cue-proof",
+          "expectedSessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+          "model": "proof/gpt-5.6"
+        },
+        "error": null
+      }
+    ],
+    "chatSendFrames": 1
+  },
+  "viewports": [
+    {
+      "width": 400,
+      "height": 860,
+      "measuredStart": 14006.09999999404,
+      "closed": {
+        "viewport": {
+          "width": 400,
+          "height": 860,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 400,
+          "scrollWidth": 400,
+          "clientHeight": 860,
+          "scrollHeight": 860,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 400,
+            "height": 860,
+            "right": 400,
+            "bottom": 860
+          },
+          "composer": {
+            "x": 16,
+            "y": 758,
+            "width": 368,
+            "height": 92,
+            "right": 384,
+            "bottom": 850
+          },
+          "trigger": {
+            "x": 185.53,
+            "y": 805,
+            "width": 67.47,
+            "height": 44,
+            "right": 253,
+            "bottom": 849
+          },
+          "label": {
+            "x": 187.53,
+            "y": 818.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 234,
+            "bottom": 835.77
+          },
+          "cue": null,
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 400,
+          "height": 860,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 400,
+          "scrollWidth": 400,
+          "clientHeight": 860,
+          "scrollHeight": 860,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 400,
+            "height": 860,
+            "right": 400,
+            "bottom": 860
+          },
+          "composer": {
+            "x": 16,
+            "y": 758,
+            "width": 368,
+            "height": 92,
+            "right": 384,
+            "bottom": 850
+          },
+          "trigger": {
+            "x": 185.53,
+            "y": 805,
+            "width": 67.47,
+            "height": 44,
+            "right": 253,
+            "bottom": 849
+          },
+          "label": {
+            "x": 187.53,
+            "y": 818.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 234,
+            "bottom": 835.77
+          },
+          "cue": null,
+          "menu": {
+            "x": 0,
+            "y": 412,
+            "width": 400,
+            "height": 448,
+            "right": 400,
+            "bottom": 860
+          },
+          "note": null
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "daac185f-9c2e-4655-9750-39b71e80377c"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    },
+    {
+      "width": 820,
+      "height": 900,
+      "measuredStart": 19538.79999999702,
+      "closed": {
+        "viewport": {
+          "width": 820,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 820,
+          "scrollWidth": 820,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 820,
+            "height": 900,
+            "right": 820,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 26,
+            "y": 802,
+            "width": 768,
+            "height": 88,
+            "right": 794,
+            "bottom": 890
+          },
+          "trigger": {
+            "x": 566.36,
+            "y": 851,
+            "width": 96.47,
+            "height": 32,
+            "right": 662.83,
+            "bottom": 883
+          },
+          "label": {
+            "x": 593.36,
+            "y": 858.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 639.83,
+            "bottom": 875.77
+          },
+          "cue": null,
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 820,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 820,
+          "scrollWidth": 820,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 0,
+            "y": 0,
+            "width": 820,
+            "height": 900,
+            "right": 820,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 26,
+            "y": 802,
+            "width": 768,
+            "height": 88,
+            "right": 794,
+            "bottom": 890
+          },
+          "trigger": {
+            "x": 566.36,
+            "y": 851,
+            "width": 96.47,
+            "height": 32,
+            "right": 662.83,
+            "bottom": 883
+          },
+          "label": {
+            "x": 593.36,
+            "y": 858.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 639.83,
+            "bottom": 875.77
+          },
+          "cue": null,
+          "menu": {
+            "x": 404,
+            "y": 493,
+            "width": 416,
+            "height": 350,
+            "right": 820,
+            "bottom": 843
+          },
+          "note": null
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": "true",
+          "editing": "true",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "daac185f-9c2e-4655-9750-39b71e80377c"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "measuredStart": 24436.79999999702,
+      "closed": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 310,
+            "y": 0,
+            "width": 970,
+            "height": 900,
+            "right": 1280,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 411,
+            "y": 798,
+            "width": 768,
+            "height": 88,
+            "right": 1179,
+            "bottom": 886
+          },
+          "trigger": {
+            "x": 951.36,
+            "y": 847,
+            "width": 96.47,
+            "height": 32,
+            "right": 1047.83,
+            "bottom": 879
+          },
+          "label": {
+            "x": 978.36,
+            "y": 854.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 1024.83,
+            "bottom": 871.77
+          },
+          "cue": null,
+          "menu": null,
+          "note": null
+        },
+        "menuInsideViewport": null,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": null,
+          "editing": "false",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "pickerOpen": {
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "devicePixelRatio": 1
+        },
+        "document": {
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 900,
+          "scrollHeight": 900,
+          "horizontalOverflow": false
+        },
+        "boxes": {
+          "pane": {
+            "x": 310,
+            "y": 0,
+            "width": 970,
+            "height": 900,
+            "right": 1280,
+            "bottom": 900
+          },
+          "composer": {
+            "x": 411,
+            "y": 798,
+            "width": 768,
+            "height": 88,
+            "right": 1179,
+            "bottom": 886
+          },
+          "trigger": {
+            "x": 951.36,
+            "y": 847,
+            "width": 96.47,
+            "height": 32,
+            "right": 1047.83,
+            "bottom": 879
+          },
+          "label": {
+            "x": 978.36,
+            "y": 854.22,
+            "width": 46.47,
+            "height": 17.55,
+            "right": 1024.83,
+            "bottom": 871.77
+          },
+          "cue": null,
+          "menu": {
+            "x": 791.59,
+            "y": 489,
+            "width": 416,
+            "height": 350,
+            "right": 1207.59,
+            "bottom": 839
+          },
+          "note": null
+        },
+        "menuInsideViewport": true,
+        "triggerText": "GPT-5.6",
+        "triggerAriaLabel": "Chat model: GPT-5.6. Applies to this session only.",
+        "triggerAriaBusy": "false",
+        "triggerSelectValue": "proof/gpt-5.6",
+        "cueText": null,
+        "cueTitle": null,
+        "cueKind": null,
+        "noteText": null,
+        "noteKind": null,
+        "layoutShiftSupported": true,
+        "composerShell": {
+          "mobileComposer": null,
+          "editing": "false",
+          "resting": null
+        },
+        "layoutShifts": {
+          "count": 0,
+          "totalValue": 0,
+          "inputExcludedValue": 0,
+          "entries": []
+        }
+      },
+      "sessionRowAfterSwitch": {
+        "key": "agent:main:model-cue-proof",
+        "sessionId": "1a2e4968-1f58-4da4-8939-4b5006a22e93",
+        "model": "gpt-5.6",
+        "modelProvider": "proof",
+        "hasActiveRun": true,
+        "activeRunIds": [
+          "daac185f-9c2e-4655-9750-39b71e80377c"
+        ],
+        "activeModel": "gpt-5.5",
+        "activeModelProvider": "proof",
+        "modelOverrideSource": "user"
+      },
+      "stopButtonVisibleAfterSwitch": true
+    }
+  ],
+  "artifacts": {
+    "trace": "before-browser-trace.zip",
+    "screenshots": [
+      "before-400-running.png",
+      "before-400-model-control.png",
+      "before-400-picker.png",
+      "before-400-picker-menu.png",
+      "before-820-running.png",
+      "before-820-model-control.png",
+      "before-820-picker.png",
+      "before-820-picker-menu.png",
+      "before-1280-running.png",
+      "before-1280-model-control.png",
+      "before-1280-picker.png",
+      "before-1280-picker-menu.png"
+    ]
+  }
+}
